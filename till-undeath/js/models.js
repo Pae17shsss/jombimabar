@@ -1,6 +1,6 @@
 // ===== Model 3D kartun prosedural (tanpa aset eksternal) =====
 import * as THREE from './lib/three.module.min.js';
-import { PAL } from './config.js?v=20261206f';
+import { PAL } from './config.js?v=20261206g';
 
 let gradTex;
 export function gradientMap() {
@@ -243,8 +243,111 @@ export function makeFurniture(kind, w, d, rnd = Math.random) {
     case 'dumpster': { H(1.1, 0x8fb8a6); M(G.box(w + .05, .08, d + .05), toon(0x6c9886), 0, 1.15, 0, g); break; }
     case 'bookshelf': { H(1.8, 0xd8b89e); const cols = [PAL.rose, PAL.sky, PAL.butter, PAL.mint, PAL.lilac]; for (const y of [.3, .8, 1.3]) for (let x = -w / 2 + .12; x < w / 2 - .1; x += .09) M(G.box(.07, .32, d * .7), toon(cols[rnd() * 5 | 0]), x, y + .17, .05, g); break; }
     case 'plant': { outline(M(G.cyl(.18, .14, .35), toon(0xf7b2a0), 0, .17, 0, g)); M(G.sph(.3), toon(0x9fd8b0), 0, .6, 0, g); break; }
+    case 'hbed': { // ranjang rumah sakit
+      M(G.box(w, .1, d), toon(0xd7e2f2), 0, .5, 0, g);
+      outline(M(G.box(w - .06, .14, d - .06), toon(0xffffff), 0, .62, 0, g), 1.02);
+      M(G.box(w * .7, .1, .28), toon(0xdff3ee), 0, .72, -d / 2 + .25, g);
+      M(G.box(w - .04, .06, d * .55), toon(0xa8d2f0), 0, .7, d * .18, g);
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) M(G.cyl(.03, .03, .5, 6), toon(0xb9c3d6), a * (w / 2 - .06), .25, b * (d / 2 - .06), g);
+      M(G.box(w, .5, .05), toon(0xb9c3d6), 0, .75, -d / 2 + .02, g);
+      break;
+    }
+    case 'pump': { // pompa bensin pastel
+      outline(M(G.box(w * .8, 1.5, d * .7), toon(0xf6c9da), 0, .75, 0, g), 1.03);
+      M(G.box(w * .6, .35, .03), basic(0x6f88a8), 0, 1.15, d * .35 + .01, g);
+      M(G.box(w * .82, .2, d * .72), toon(0xfff3e4), 0, 1.55, 0, g);
+      M(G.cyl(.04, .04, .5, 6), toon(0x3d3448), w * .45, .8, 0, g);
+      M(G.box(.1, .18, .1), toon(0xf59ab8), w * .45, .5, 0, g);
+      break;
+    }
+    case 'rack': { // gantungan baju
+      for (const s2 of [-1, 1]) M(G.cyl(.03, .03, 1.5, 6), toon(0xb9c3d6), s2 * w * .45, .75, 0, g);
+      M(G.cyl(.025, .025, w * .95, 6), toon(0xb9c3d6), 0, 1.45, 0, g).rotation.z = Math.PI / 2;
+      const cols = [PAL.pink, PAL.mint, PAL.lavender, PAL.butter, PAL.sky, PAL.peach];
+      for (let x = -w * .4; x <= w * .4; x += .22) M(G.box(.06, .7, .42), toon(cols[rnd() * cols.length | 0]), x, 1.05, 0, g);
+      break;
+    }
+    case 'sandbag': {
+      const c = toon(0xd8c9a8);
+      for (let x = -w / 2 + .3; x < w / 2; x += .55) { outline(M(G.cap(.18, .32), c, x, .2, 0, g), 1.04).rotation.z = Math.PI / 2; M(G.cap(.18, .32), c, x + .27, .52, 0, g).rotation.z = Math.PI / 2; }
+      break;
+    }
+    case 'barrel': { // tong air hujan
+      outline(M(G.cyl(.38, .34, .9, 14), toon(0x8fc4e8), 0, .45, 0, g), 1.03);
+      for (const y of [.2, .7]) M(G.cyl(.395, .395, .05, 14), toon(0x6fa8d0), 0, y, 0, g);
+      M(G.cyl(.34, .34, .02, 14), basic(0xbfe3ff), 0, .86, 0, g);
+      break;
+    }
+    case 'plot': { // petak kebun (tanah gembur + bingkai kayu)
+      M(G.box(w, .12, d), toon(0x9a6f5e), 0, .06, 0, g);
+      for (const s2 of [-1, 1]) { M(G.box(w + .1, .2, .08), toon(0xe2b38f), 0, .1, s2 * d / 2, g); M(G.box(.08, .2, d), toon(0xe2b38f), s2 * w / 2, .1, 0, g); }
+      for (let x = -w / 2 + .2; x < w / 2; x += .3) M(G.box(.05, .02, d - .2), toon(0x7d5648), x, .13, 0, g);
+      break;
+    }
+    case 'blackboard': { H(.1, 0xe2b38f); M(G.box(w, 1, .06), toon(0x5f8f78), 0, 1.4, 0, g); M(G.box(w + .1, .08, .1), toon(0xe2b38f), 0, .88, .02, g); M(G.box(.4, .03, .01), basic(0xffffff), -.3, 1.5, .035, g); M(G.box(.25, .03, .01), basic(0xffffff), .2, 1.3, .035, g); break; }
+    case 'schooldesk': { M(G.box(w, .05, d * .7), toon(0xf4d6b8), 0, .62, -d * .1, g); for (const a of [-1, 1]) M(G.box(.05, .62, .05), toon(0xb9c3d6), a * (w / 2 - .06), .31, -d * .1, g); M(G.box(w * .5, .05, .3), toon(0xa8d2f0), 0, .4, d * .32, g); break; }
+    case 'shedbox': { H(1.2, 0x9fd8b0); M(G.box(w + .04, .06, d + .04), toon(0xfff3e4), 0, 1.22, 0, g); M(G.box(.02, 1, .02), toon(0x5f8f78), 0, .6, d / 2 + .01, g); break; }
     default: H(.8, 0xdddddd);
   }
+  return g;
+}
+
+// ---------- kebun: tanaman per tahap ----------
+export function makeCrop(kind, stage) {
+  const g = new THREE.Group(), leaf = toon(0x8fcf9f);
+  if (stage === 0) { for (const x of [-.06, .06]) M(G.sph(.05, 6), leaf, x, .17, 0, g).scale.set(1, .4, 1.6); return g; }
+  const h = stage === 1 ? .25 : .45;
+  M(G.cyl(.02, .025, h, 5), toon(0x6fae7f), 0, .12 + h / 2, 0, g);
+  for (let i = 0; i < 3; i++) { const a = i * 2.1; M(G.sph(.09, 6), leaf, Math.cos(a) * .1, .12 + h * .7, Math.sin(a) * .1, g).scale.set(1.2, .4, .7); }
+  if (stage >= 2) {
+    if (kind === 'tomat') for (let i = 0; i < 4; i++) { const a = i * 1.6; M(G.sph(.06, 8), toon(0xf06a7a), Math.cos(a) * .12, .2 + h * .55 + (i % 2) * .07, Math.sin(a) * .12, g); }
+    else for (let i = 0; i < 3; i++) { const c = M(G.cone(.05, .2, 6), toon(0xffa45c), (i - 1) * .1, .1, 0, g); c.rotation.x = Math.PI; }
+  }
+  return g;
+}
+
+// ---------- jebakan paku ----------
+export function makeTrap() {
+  const g = new THREE.Group();
+  outline(M(G.box(.7, .06, .7), toon(0xe2b38f), 0, .03, 0, g), 1.04);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) M(G.cone(.04, .16, 4), toon(0xdde3ee), a * .22, .13, b * .22, g);
+  return g;
+}
+
+// ---------- kiriman udara (peti + parasut) ----------
+export function makeDrop() {
+  const g = new THREE.Group(), box = new THREE.Group(); g.add(box);
+  outline(M(G.box(.9, .7, .9), toon(0xc8b6e8), 0, .35, 0, box), 1.03);
+  for (const y of [.12, .58]) M(G.box(.94, .08, .94), toon(0xfbe6a2), 0, y, 0, box);
+  M(G.box(.3, .3, .02), toon(0xf59ab8), 0, .35, .46, box); M(G.box(.1, .3, .025), toon(0xffffff), 0, .35, .465, box); M(G.box(.3, .1, .025), toon(0xffffff), 0, .35, .465, box);
+  const chute = new THREE.Group(); chute.position.y = 2.6; g.add(chute);
+  const cm = M(G.hemi(1.3), toon(0xf7b2c9), 0, 0, 0, chute); cm.scale.y = .6;
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = M(G.cyl(.01, .01, 2.3, 4), basic(0xffffff), a * .5, -1.1, b * .5, chute); l.rotation.set(b * -.25, 0, a * .25); }
+  const beacon = M(G.sph(.08, 8), basic(0xff7fb0), 0, .75, 0, box);
+  g.userData = { box, chute, beacon };
+  return g;
+}
+
+// ---------- kucing oren "Mochi" ----------
+export function makeCat() {
+  const g = new THREE.Group(), p = {};
+  const fur = toon(0xffb070), white = toon(0xfff3e4), ink = basic(PAL.ink);
+  const body = new THREE.Group(); body.position.y = .22; g.add(body); p.body = body;
+  outline(M(G.cap(.11, .24, 8), fur, 0, 0, 0, body), 1.06).rotation.x = Math.PI / 2;
+  M(G.sph(.09, 8), white, 0, -.05, .1, body).scale.set(1, .7, 1.3);
+  const head = new THREE.Group(); head.position.set(0, .12, .2); body.add(head); p.head = head;
+  outline(M(G.sph(.13, 12), fur, 0, 0, 0, head), 1.06);
+  M(G.sph(.07, 8), white, 0, -.04, .08, head).scale.set(1.3, .8, .8);
+  for (const s of [-1, 1]) {
+    const e = M(G.cone(.05, .1, 4), fur, s * .07, .12, 0, head); e.rotation.z = -s * .3;
+    M(G.sph(.022, 6), ink, s * .05, .02, .115, head).scale.y = 1.4;
+  }
+  M(G.sph(.015, 6), toon(0xf59ab8), 0, -.02, .13, head);
+  for (const [x, z, k] of [[-.06, .13, 'fl'], [.06, .13, 'fr'], [-.06, -.13, 'bl'], [.06, -.13, 'br']]) { const l = new THREE.Group(); l.position.set(x, -.08, z); body.add(l); M(G.cyl(.03, .03, .14, 6), fur, 0, -.07, 0, l); p[k] = l; }
+  const tail = new THREE.Group(); tail.position.set(0, .03, -.17); body.add(tail); p.tail = tail;
+  const t1 = M(G.cyl(.025, .02, .28, 6), fur, 0, .12, -.04, tail); t1.rotation.x = -.4;
+  M(G.sph(.03, 6), white, 0, .25, -.1, tail);
+  g.userData.parts = p;
   return g;
 }
 
@@ -383,6 +486,19 @@ export function makeItem(id) {
     case 'boneka': M(G.sph(.14), t(0xfff3e4), 0, -.05, 0, g); M(G.sph(.11), t(0xfff3e4), 0, .15, 0, g); for (const s of [-1, 1]) M(G.cap(.03, .14), t(0xffd3e3), s * .05, .32, 0, g); for (const s of [-1, 1]) M(G.sph(.015), basic(PAL.ink), s * .04, .17, .1, g); break;
     case 'bunga': M(G.cyl(.01, .01, .3), t(0x8fcdb3), 0, -.1, 0, g); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; M(G.sph(.05), t(0xf59ab8), Math.cos(a) * .06, .08 + Math.sin(a) * .06, 0, g); } M(G.sph(.04), t(0xfbe6a2), 0, .08, .02, g); break;
     case 'gelang': M(G.tor(.12, .025), t(0xf59ab8), 0, 0, 0, g); M(G.sph(.04), t(0xb9a3ea), 0, .12, 0, g); break;
+    case 'benih': M(G.box(.18, .24, .03), t(0xb7e4cf), 0, 0, 0, g); M(G.sph(.05, 8), t(0xf06a7a), 0, .03, .02, g); M(G.box(.12, .04, .01), t(0xffffff), 0, -.07, .02, g); break;
+    case 'tomat': M(G.sph(.12, 10), t(0xf06a7a), 0, 0, 0, g); M(G.cone(.05, .05, 5), t(0x8fcf9f), 0, .12, 0, g); break;
+    case 'wortel': M(G.cone(.07, .32, 8), t(0xffa45c), 0, 0, 0, g).rotation.x = Math.PI; for (const a of [-.3, 0, .3]) M(G.sph(.04, 6), t(0x8fcf9f), a * .1, .2, 0, g).scale.set(.6, 1.6, .6); break;
+    case 'sup_tomat': M(G.cyl(.16, .12, .14, 14), t(0xffffff), 0, 0, 0, g); M(G.cyl(.15, .15, .02, 14), t(0xf06a7a), 0, .07, 0, g); M(G.sph(.03), t(0xffffff), .05, .08, 0, g); break;
+    case 'jus': M(G.cyl(.08, .07, .26, 12), t(0xffa45c), 0, 0, 0, g); M(G.cyl(.01, .01, .14), t(0xf59ab8), .03, .18, 0, g); break;
+    case 'ikan': M(G.cyl(.13, .13, .08, 14), t(0xa8d2f0), 0, 0, 0, g); M(G.sph(.06, 8), t(0xffb070), 0, .05, 0, g).scale.set(1.6, .4, .8); break;
+    case 'buku_tarung': case 'buku_tukang': case 'buku_masak': case 'buku_bugar': {
+      const c = { buku_tarung: 0xf59ab8, buku_tukang: 0xfbe6a2, buku_masak: 0xb7e4cf, buku_bugar: 0xa8d2f0 }[id];
+      M(G.box(.26, .06, .34), t(c), 0, 0, 0, g); M(G.box(.24, .05, .32), t(0xfff8f0), .015, 0, 0, g); M(G.box(.12, .005, .08), t(0xffffff), 0, .033, .05, g); break;
+    }
+    case 'jaket': M(G.box(.36, .4, .14), t(0xa996d1), 0, 0, 0, g); for (const s2 of [-1, 1]) M(G.cap(.06, .25), t(0xa996d1), s2 * .23, 0, 0, g); M(G.box(.02, .38, .01), t(0xfbe6a2), 0, 0, .075, g); break;
+    case 'petasan': for (let i = 0; i < 3; i++) { M(G.cyl(.035, .035, .22, 8), t([0xf06a7a, 0xfbe6a2, 0xf59ab8][i]), (i - 1) * .08, 0, 0, g); } M(G.cyl(.005, .005, .1), t(0x3d3448), 0, .15, 0, g); break;
+    case 'jebakan': M(G.box(.34, .04, .34), t(0xe2b38f), 0, 0, 0, g); for (let a = -1; a <= 1; a += 2) for (let b = -1; b <= 1; b += 2) M(G.cone(.03, .1, 4), t(0xdde3ee), a * .1, .07, b * .1, g); break;
     default: M(G.box(.2, .2, .2), t(0xdddddd), 0, 0, 0, g);
   }
   return g;

@@ -220,3 +220,12 @@ input[type=range]{width:100%;accent-color:var(--rose);height:34px}
   #toasts{width:min(330px,36vw)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* misi harian */
+.pill.mis{font:inherit;font-weight:800;color:inherit;cursor:pointer;background:#fff7d6}
+.pill.mis.done{background:#d9f5e3}
+.recipe.mis .tr{height:8px;border:2px solid var(--ink);border-radius:99px;overflow:hidden;margin-top:4px;background:#fff}
+.recipe.mis .fi{height:100%;background:#f59ab8}
+.recipe.mis.ok{background:#eafaf0}.recipe.mis.ok .fi{background:#8fd3a8}
+.mcount{font-size:15px;min-width:38px;text-align:right}
+.tips{margin:4px 0 0;padding-left:4px;list-style:none;font-size:13px;line-height:1.45}.tips li{margin-bottom:4px}

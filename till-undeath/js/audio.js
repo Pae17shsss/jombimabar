@@ -38,6 +38,18 @@ export class Sound {
     try { localStorage.setItem('tu_vol', JSON.stringify(this.vol)); } catch (e) {}
   }
   setListener(x, z) { this.lx = x; this.lz = z; }
+  // hujan: noise loop lembut yang volumenya mengikuti intensitas
+  setRain(v) {
+    const c = this.ctx; if (!c) return;
+    if (!this.rainG) {
+      const src = c.createBufferSource(); src.buffer = this.noise; src.loop = true;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = .6;
+      const f2 = c.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = 5000;
+      this.rainG = c.createGain(); this.rainG.gain.value = 0;
+      src.connect(f); f.connect(f2); f2.connect(this.rainG); this.rainG.connect(this.sfxG); src.start();
+    }
+    this.rainG.gain.setTargetAtTime(v * .32, c.currentTime, .6);
+  }
 
   // ---------- musik ----------
   schedule() {
@@ -133,6 +145,14 @@ export class Sound {
       case 'fire': this.nz(d, t, 1.6, 'lowpass', 600, 200, 1, 1); this.osc(d, t, .5, 'sine', 90, 40, .8); break;
       case 'deny': this.osc(d, t, .15, 'square', 220, 180, .12); this.osc(d, t + .12, .18, 'square', 180, 150, .12); break;
       case 'downed': [440, 415, 392, 330].forEach((f, k) => this.box(f, t + k * .25, .8, -20)); break;
+      case 'meow': { const b = 600 + r() * 160; this.osc(d, t, .45, 'triangle', b, b * 1.5, .22, .06); this.osc(d, t + .18, .35, 'sine', b * 1.45, b * .8, .18); break; }
+      case 'hiss': this.nz(d, t, .6, 'highpass', 3000, 5000, 1, .35); break;
+      case 'purr': for (let k = 0; k < 6; k++) this.osc(d, t + k * .11, .1, 'sine', 55, 48, .3); break;
+      case 'bang': for (let k = 0; k < 5; k++) { this.nz(d, t + k * .16 + r() * .05, .14, 'lowpass', 4000, 300, .7, .9); this.osc(d, t + k * .16, .1, 'square', 300 + r() * 300, 80, .15); } break;
+      case 'snap': this.osc(d, t, .08, 'square', 900, 200, .4); this.nz(d, t, .12, 'highpass', 2000, 4000, 1, .6); this.osc(d, t, .25, 'sine', 160, 60, .7); break;
+      case 'plant': this.nz(d, t, .25, 'lowpass', 600, 200, 1, .45); this.osc(d, t + .2, .25, 'sine', 660, 990, .2); break;
+      case 'plane': { const o = this.osc(d, t, 3.5, 'sawtooth', 70, 90, .12, .8); this.nz(d, t, 3.5, 'lowpass', 400, 900, 1, .35); break; }
+      case 'thud': this.osc(d, t, .3, 'sine', 90, 40, 1); this.nz(d, t, .3, 'lowpass', 900, 100, 1, .7); break;
       case 'carousel': PHRASES[2].forEach((dg, k) => { if (dg >= 0) this.box(NIGHT[dg] * 2, t + k * .22, .9, 30); }); break;
     }
   }

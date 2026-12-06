@@ -61,6 +61,20 @@ export const ITEMS = {
   boneka:    { n: 'Boneka Kelinci', cat: 'spesial', w: .3, comfort: 22, d: 'Peluk saat stres. Bisa dipakai berulang.' },
   bunga:     { n: 'Bunga Plastik', cat: 'spesial', w: .05, gift: 10, d: 'Berikan ke pasanganmu.' },
   gelang:    { n: 'Gelang Couple', cat: 'spesial', w: .02, gift: 16, d: 'Rakitan tangan. Berikan ke pasanganmu.' },
+  // --- baru: kebun, buku, perlengkapan ---
+  benih:     { n: 'Benih Sayur', cat: 'bahan', w: .02, d: 'Tanam di petak kebun (rumah / Kebun Komunitas).' },
+  tomat:     { n: 'Tomat Ceri', cat: 'makanan', w: .15, eat: { food: 8, water: 8, mood: 4 } },
+  wortel:    { n: 'Wortel Manis', cat: 'makanan', w: .15, eat: { food: 11, water: 3, mood: 2 } },
+  sup_tomat: { n: 'Sup Tomat Cinta', cat: 'makanan', w: .5, eat: { food: 40, water: 18, mood: 20, hp: 8 } },
+  jus:       { n: 'Jus Wortel', cat: 'minuman', w: .4, eat: { water: 34, food: 10, mood: 8, energy: 6 } },
+  ikan:      { n: 'Ikan Kaleng', cat: 'makanan', w: .3, eat: { food: 18, mood: 2 }, d: 'Kucing sangat suka ini.' },
+  buku_tarung: { n: 'Buku: Bela Diri Imut', cat: 'spesial', w: .4, book: 'tarung', d: 'Baca untuk naik level Bertarung.' },
+  buku_tukang: { n: 'Buku: Tukang Rapi', cat: 'spesial', w: .4, book: 'tukang', d: 'Baca untuk naik level Pertukangan.' },
+  buku_masak: { n: 'Buku: Resep Nenek', cat: 'spesial', w: .4, book: 'masak', d: 'Baca untuk naik level Memasak.' },
+  buku_bugar: { n: 'Buku: Lari Pagi', cat: 'spesial', w: .4, book: 'bugar', d: 'Baca untuk naik level Kebugaran.' },
+  jaket:     { n: 'Jaket Tebal', cat: 'alat', w: 1, armor: .3, d: 'Otomatis dipakai: luka -30%, gigitan sering meleset.' },
+  petasan:   { n: 'Petasan', cat: 'senjata', w: .15, throwable: { lure: 1, noise: 24 }, d: 'Lempar jauh untuk memancing zombie pergi.' },
+  jebakan:   { n: 'Jebakan Paku', cat: 'alat', w: 1.4, trap: 4, d: 'Pasang di tanah. Melukai & menahan zombie (4x).' },
 };
 
 export const RECIPES = [
@@ -71,22 +85,33 @@ export const RECIPES = [
   { id: 'medkit', out: 'medkit', n: 1, need: { perban: 2, vitamin: 1 } },
   { id: 'mie_masak', out: 'mie_masak', n: 1, need: { mie: 1, air: 1 }, at: 'stove', leaves: { botol: 1 } },
   { id: 'sup', out: 'sup', n: 1, need: { kaleng: 1, apel: 1 }, at: 'stove' },
+  { id: 'jebakan', out: 'jebakan', n: 1, need: { papan: 1, paku: 6 } },
+  { id: 'petasan', out: 'petasan', n: 2, need: { kain: 1, bensin: 1 } },
+  { id: 'sup_tomat', out: 'sup_tomat', n: 1, need: { tomat: 2, air: 1 }, at: 'stove', leaves: { botol: 1 } },
+  { id: 'jus', out: 'jus', n: 1, need: { wortel: 2, air: 1 } },
 ];
 
 // weighted loot tables: [item, weight, min, max]
 export const LOOT = {
   fridge: [['roti', 4, 1, 2], ['apel', 4, 1, 3], ['susu', 4, 1, 2], ['air', 4, 1, 2], ['kue', 2, 1, 1], ['coklat', 2, 1, 1]],
   kitchen: [['mie', 5, 1, 3], ['kaleng', 4, 1, 2], ['wajan', 2, 1, 1], ['pisau', 2, 1, 1], ['korek', 2, 1, 1], ['botol', 3, 1, 2], ['air', 2, 1, 1]],
-  wardrobe: [['kain', 5, 1, 3], ['tas', 1, 1, 1], ['boneka', 1, 1, 1], ['perban', 2, 1, 2], ['bunga', 1, 1, 1]],
-  shelfFood: [['roti', 4, 1, 3], ['mie', 4, 1, 4], ['kaleng', 4, 1, 3], ['permen', 3, 1, 3], ['coklat', 3, 1, 2], ['air', 4, 1, 3], ['kopi', 3, 1, 2], ['susu', 3, 1, 2]],
-  shelfMisc: [['senter', 2, 1, 1], ['korek', 3, 1, 1], ['kain', 3, 1, 2], ['paku', 3, 3, 8], ['botol', 3, 1, 2], ['palu', 1, 1, 1], ['tas', 1, 1, 1]],
+  wardrobe: [['jaket', 1, 1, 1], ['kain', 5, 1, 3], ['tas', 1, 1, 1], ['boneka', 1, 1, 1], ['perban', 2, 1, 2], ['bunga', 1, 1, 1]],
+  shelfFood: [['ikan', 2, 1, 2], ['benih', 1, 1, 2], ['roti', 4, 1, 3], ['mie', 4, 1, 4], ['kaleng', 4, 1, 3], ['permen', 3, 1, 3], ['coklat', 3, 1, 2], ['air', 4, 1, 3], ['kopi', 3, 1, 2], ['susu', 3, 1, 2]],
+  shelfMisc: [['petasan', 2, 1, 2], ['senter', 2, 1, 1], ['korek', 3, 1, 1], ['kain', 3, 1, 2], ['paku', 3, 3, 8], ['botol', 3, 1, 2], ['palu', 1, 1, 1], ['tas', 1, 1, 1]],
   medcab: [['perban', 5, 1, 3], ['medkit', 2, 1, 1], ['vitamin', 4, 1, 2], ['serum', 1, 1, 1], ['kain', 2, 1, 2]],
   locker: [['pistol', 2, 1, 1], ['peluru', 4, 4, 10], ['tongkat', 3, 1, 1], ['senter', 3, 1, 1], ['medkit', 2, 1, 1], ['linggis', 2, 1, 1]],
   desk: [['peluru', 1, 2, 5], ['korek', 2, 1, 1], ['permen', 3, 1, 2], ['bunga', 2, 1, 1], ['kopi', 2, 1, 1], ['vitamin', 1, 1, 1]],
   tools: [['palu', 3, 1, 1], ['paku', 5, 4, 12], ['papan', 5, 1, 3], ['linggis', 2, 1, 1], ['kapak', 2, 1, 1], ['bensin', 3, 1, 1]],
   crate: [['papan', 5, 1, 3], ['paku', 4, 3, 8], ['botol', 3, 1, 2], ['kain', 3, 1, 2], ['bensin', 1, 1, 1]],
-  car: [['air', 3, 1, 2], ['bensin', 3, 1, 1], ['tongkat', 2, 1, 1], ['senter', 2, 1, 1], ['papan', 2, 1, 2], ['coklat', 2, 1, 1]],
+  car: [['ikan', 2, 1, 1], ['air', 3, 1, 2], ['bensin', 3, 1, 1], ['tongkat', 2, 1, 1], ['senter', 2, 1, 1], ['papan', 2, 1, 2], ['coklat', 2, 1, 1]],
   trash: [['botol', 4, 1, 2], ['kain', 3, 1, 1], ['permen', 2, 1, 1], ['paku', 2, 1, 3]],
+  books: [['buku_tarung', 2, 1, 1], ['buku_tukang', 2, 1, 1], ['buku_masak', 2, 1, 1], ['buku_bugar', 2, 1, 1], ['permen', 3, 1, 2], ['kain', 2, 1, 1]],
+  hospital: [['medkit', 4, 1, 1], ['perban', 5, 2, 4], ['vitamin', 4, 1, 3], ['serum', 2, 1, 1], ['air', 2, 1, 2]],
+  army: [['pistol', 3, 1, 1], ['peluru', 6, 6, 14], ['kapak', 2, 1, 1], ['jaket', 3, 1, 1], ['medkit', 2, 1, 1], ['molotov', 2, 1, 2]],
+  clothes: [['kain', 6, 2, 4], ['jaket', 3, 1, 1], ['tas', 2, 1, 1], ['bunga', 2, 1, 1], ['boneka', 1, 1, 1]],
+  pump: [['bensin', 6, 1, 2]],
+  shed: [['benih', 7, 2, 4], ['palu', 2, 1, 1], ['papan', 3, 1, 2], ['air', 2, 1, 1], ['wortel', 2, 1, 2]],
+  airdrop: [['medkit', 4, 1, 2], ['serum', 3, 1, 1], ['pistol', 2, 1, 1], ['peluru', 4, 6, 12], ['molotov', 3, 1, 2], ['kue', 3, 1, 2], ['jaket', 2, 1, 1], ['benih', 3, 2, 4], ['tas', 1, 1, 1], ['buku_tarung', 1, 1, 1], ['ikan', 3, 1, 2], ['kopi', 3, 1, 2]],
   cafe: [['kue', 5, 1, 2], ['roti', 4, 1, 2], ['kopi', 4, 1, 2], ['coklat', 3, 1, 2], ['susu', 3, 1, 2], ['permen', 2, 1, 2]],
 };
 
@@ -105,7 +130,35 @@ export const CONTAINERS = {
   trash: { n: 'Tong Sampah', loot: 'trash', rolls: [0, 2] },
   cafe: { n: 'Etalase Kue', loot: 'cafe', rolls: [2, 4] },
   pile: { n: 'Barang di Tanah', loot: null, rolls: [0, 0] },
+  books: { n: 'Rak Buku', loot: 'books', rolls: [1, 2] },
+  hospital: { n: 'Lemari Rumah Sakit', loot: 'hospital', rolls: [1, 3] },
+  army: { n: 'Peti Tentara', loot: 'army', rolls: [1, 3] },
+  clothes: { n: 'Gantungan Baju', loot: 'clothes', rolls: [1, 3] },
+  pump: { n: 'Pompa Bensin', loot: 'pump', rolls: [1, 1] },
+  shed: { n: 'Lemari Kebun', loot: 'shed', rolls: [1, 3] },
+  airdrop: { n: 'Kiriman Udara', loot: 'airdrop', rolls: [4, 6] },
 };
+
+// misi harian: [kunci, teks, target min, target max]
+export const MISSIONS = [
+  ['kill', 'Kalahkan {n} zombie', 5, 12],
+  ['loot', 'Geledah {n} wadah', 5, 10],
+  ['craft', 'Racik atau masak {n} kali', 2, 4],
+  ['barricade', 'Pasang {n} papan barikade', 2, 4],
+  ['hug', 'Peluk pasangan {n} kali', 2, 3],
+  ['plant', 'Tanam {n} benih', 2, 4],
+  ['harvest', 'Panen {n} kali', 1, 3],
+  ['gift', 'Beri hadiah/makanan ke pasangan {n} kali', 1, 2],
+  ['visit:rumah_sakit', 'Jelajahi Rumah Sakit', 1, 1],
+  ['visit:sekolah', 'Jelajahi Sekolah', 1, 1],
+  ['visit:gudang', 'Jelajahi Gudang', 1, 1],
+  ['visit:pos_tentara', 'Jelajahi Pos Tentara', 1, 1],
+  ['visit:spbu', 'Mampir ke SPBU', 1, 1],
+  ['trap', 'Jebak {n} zombie dengan jebakan paku', 2, 4],
+  ['pet', 'Elus Mochi si kucing {n} kali', 1, 3],
+  ['read', 'Baca {n} buku', 1, 1],
+];
+export const MISSION_REWARDS = ['medkit', 'kue', 'molotov', 'benih', 'jaket', 'peluru', 'ikan', 'coklat', 'perban', 'petasan', 'jebakan', 'kopi'];
 
 export const ZTYPES = {
   walker:   { n: 'Si Lunglai', hp: 60, walk: .8, run: 1.7, dmg: 10, bite: .10, sight: 11, w: 10 },

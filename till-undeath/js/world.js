@@ -1,10 +1,11 @@
 // ===== Dunia: Kota Lembayung (grid, bangunan, collision, flow field) =====
 import * as THREE from './lib/three.module.min.js';
-import { PAL, CONTAINERS, LOOT, ITEMS } from './config.js?v=20261206f';
-import * as Mdl from './models.js?v=20261206f';
-import { bakeFlat, bakeWorld } from './bake.js?v=20261206f';
+import { PAL, CONTAINERS, LOOT, ITEMS } from './config.js?v=20261206g';
+import * as Mdl from './models.js?v=20261206g';
+import { bakeFlat, bakeWorld } from './bake.js?v=20261206g';
 
-export const CS = .5, G = 160, WM = G * CS; // 80 m x 80 m
+export const CS = .5, G = 220, WM = G * CS; // 110 m x 110 m (kota diperluas)
+export const WORLD_VER = 2;
 export const C = { EMPTY: 0, WALL: 1, SOLID: 2, OBJ: 3 };
 const WH = 2.5; // tinggi dinding
 const DIRS = new Float32Array([1, 0, 1, -1, 0, 1, 0, 1, 1, 0, -1, 1, 1, 1, 1.414, 1, -1, 1.414, -1, 1, 1.414, -1, -1, 1.414]);
@@ -17,21 +18,26 @@ export function rng(seed) {
 export function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-const ROADS = [[24, 30], [52, 58]];
-const BLK = [[2, 24], [30, 52], [58, 78]];
+const ROADS = [[24, 30], [52, 58], [80, 86]];
+const BLK = [[2, 24], [30, 52], [58, 80], [86, 108]];
 const LAYOUT = [
   // [bx, bz, type, door, w(m), d(m)]
-  [0, 0, 'rumah', 'S', 13, 10], [1, 0, 'minimarket', 'S', 16, 12], [2, 0, 'rumah', 'S', 12, 10],
-  [0, 1, 'apotek', 'E', 11, 12], [1, 1, 'taman'], [2, 1, 'polisi', 'W', 12, 13],
-  [0, 2, 'rumah', 'N', 13, 10, true], [1, 2, 'kafe', 'N', 13, 10], [2, 2, 'bengkel', 'N', 14, 11],
+  [0, 0, 'rumah', 'S', 13, 10], [1, 0, 'minimarket', 'S', 16, 12], [2, 0, 'rumah', 'S', 12, 10], [3, 0, 'rumah_sakit', 'S', 18, 14],
+  [0, 1, 'apotek', 'E', 11, 12], [1, 1, 'taman'], [2, 1, 'polisi', 'W', 12, 13], [3, 1, 'toko_baju', 'W', 12, 10],
+  [0, 2, 'rumah', 'N', 13, 10, true], [1, 2, 'kafe', 'N', 13, 10], [2, 2, 'bengkel', 'N', 14, 11], [3, 2, 'sekolah', 'N', 17, 13],
+  [0, 3, 'kebun'], [1, 3, 'gudang', 'N', 16, 12], [2, 3, 'spbu', 'N', 10, 8], [3, 3, 'pos_tentara', 'N', 13, 11],
 ];
+const SPLIT = { rumah: 1, polisi: 1, rumah_sakit: 1, sekolah: 1, pos_tentara: 1 };
 const BCOL = {
   rumah: [[0xf6d6e4, 0xe98aa9], [0xd9ecf7, 0x9fb7d6], [0xe7ddf6, 0xa996d1], [0xfbe9c8, 0xf0a98d]],
   minimarket: [[0xdff3ea, 0x8fcdb3]], apotek: [[0xffffff, 0xf59ab8]], polisi: [[0xd7e2f2, 0x7f95bf]],
   kafe: [[0xffe1ea, 0xf7b2c9]], bengkel: [[0xf3e2cf, 0xb9a3ea]],
+  rumah_sakit: [[0xf4f8ff, 0x9fc4e8]], sekolah: [[0xfbeed2, 0xf0a98d]], gudang: [[0xe3dccf, 0x9f93b5]],
+  toko_baju: [[0xfde6f0, 0xd99ac0]], pos_tentara: [[0xdfe6cf, 0x9fb38a]], spbu: [[0xfff3e4, 0xf59ab8]],
 };
 let GLOW_GEO = null;
-const SIGN = { minimarket: 'MINIMARKET', apotek: 'APOTEK', polisi: 'POS POLISI', kafe: 'KAFE MANIS', bengkel: 'BENGKEL' };
+const SIGN = { minimarket: 'MINIMARKET', apotek: 'APOTEK', polisi: 'POS POLISI', kafe: 'KAFE MANIS', bengkel: 'BENGKEL', rumah_sakit: 'RUMAH SAKIT', sekolah: 'SEKOLAH', gudang: 'GUDANG', toko_baju: 'BUTIK PITA', pos_tentara: 'POS TENTARA', spbu: 'SPBU' };
+export const BNAME = { rumah: 'Rumah', minimarket: 'Minimarket', apotek: 'Apotek', polisi: 'Pos Polisi', kafe: 'Kafe Manis', bengkel: 'Bengkel', rumah_sakit: 'Rumah Sakit', sekolah: 'Sekolah', gudang: 'Gudang', toko_baju: 'Butik Pita', pos_tentara: 'Pos Tentara', spbu: 'SPBU' };
 
 export class World {
   constructor(seed) {
@@ -42,6 +48,7 @@ export class World {
     this.reserved = new Uint8Array(G * G);
     this.buildings = []; this.openings = []; this.furn = []; this.containers = {};
     this.lamps = []; this.piles = {}; this.pileSeq = 1;
+    this.plots = {}; this.barrels = {}; this.traps = {}; this.drops = {}; this.canopies = [];
     this.group = new THREE.Group();
     this.dyn = new THREE.Group(); this.group.add(this.dyn);
     this.generate();
@@ -147,6 +154,7 @@ export class World {
     LAYOUT.forEach(([bx, bz, type, door, w, d, home]) => {
       const [X0, X1] = BLK[bx], [Z0, Z1] = BLK[bz];
       if (type === 'taman') { this.makePark(X0, Z0, X1, Z1); return; }
+      if (type === 'kebun') { this.makeGarden(X0, Z0, X1, Z1); return; }
       let x0, z0;
       const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
       if (door === 'S') { x0 = cx - w / 2 + (R() - .5) * 2; z0 = Z1 - 3.5 - d; }
@@ -154,6 +162,9 @@ export class World {
       else if (door === 'E') { x0 = X1 - 3.5 - w; z0 = cz - d / 2; }
       else { x0 = X0 + 3.5; z0 = cz - d / 2; }
       const b = this.makeBuilding(type, door, Math.round(x0 / CS), Math.round(z0 / CS), Math.round(w / CS), Math.round(d / CS), !!home);
+      if (home) this.homeGarden(b, X0, Z0, X1, Z1);
+      if (type === 'spbu') this.makeStation(b);
+      if (type === 'pos_tentara') this.makeSandbags(b);
       this.yard(X0, Z0, X1, Z1, b);
     });
     this.makeRoadProps();
@@ -179,6 +190,7 @@ export class World {
     }
     if (this.carousel) { const sp = this.carousel.userData.spin; sp.userData.dyn = true; bakeFlat(sp); }
     for (const l of this.lamps) l.glow.userData.dyn = true;
+    for (const c of this.canopies) bakeFlat(c.g);
     this.statics = bakeWorld(this.group, 20);
   }
 
@@ -200,7 +212,7 @@ export class World {
     for (let j = z0; j < z1; j++) { this.grid[j * G + x0] = C.WALL; this.grid[j * G + x1 - 1] = C.WALL; }
     // dinding interior (rumah)
     let iw = -1;
-    if (type === 'rumah' || type === 'polisi') {
+    if (SPLIT[type]) {
       iw = x0 + Math.round(w * .42);
       for (let j = z0; j < z1; j++) this.grid[j * G + iw] = C.WALL;
       const dz = z0 + Math.round(d / 2) - 1;
@@ -255,6 +267,26 @@ export class World {
       F(rooms[0], [['tools', 3, 2, 'tools'], ['tools', 3, 2, 'tools'], ['tools', 3, 2, 'tools'], ['crate', 2, 2, 'crate'], ['crate', 2, 2, 'crate'], ['shelfMisc', 4, 1, 'shelfMisc'], ['shelfMisc', 4, 1, 'shelfMisc']]);
       const [rx0, rz0] = rooms[0];
       this.placeCarAt(rx0 + 8, rz0 + 4, false);
+    } else if (type === 'rumah_sakit') {
+      F(rooms[0], [['hbed', 3, 4, null, 'sleep'], ['hbed', 3, 4, null, 'sleep'], ['hbed', 3, 4], ['medcab', 3, 1, 'hospital'], ['medcab', 3, 1, 'hospital'], ['plant', 1, 1]]);
+      F(rooms[1], [['counter', 4, 2, 'desk'], ['medcab', 3, 1, 'hospital'], ['medcab', 3, 1, 'medcab'], ['sofa', 4, 2], ['shelfMisc', 4, 1, 'shelfMisc'], ['plant', 1, 1], ['fridge', 2, 2, 'fridge']]);
+    } else if (type === 'sekolah') {
+      F(rooms[0], [['blackboard', 5, 1], ['desk', 3, 2, 'desk'], ['bookshelf', 3, 1, 'books']]);
+      const [ax0, az0, ax1, az1] = rooms[0];
+      for (let j = az0 + 4; j < az1 - 3; j += 4) for (let i = ax0 + 2; i < ax1 - 3; i += 4) this.placeAt(B, i, j, 2, 2, 0, 'schooldesk', null);
+      F(rooms[1], [['bookshelf', 3, 1, 'books'], ['bookshelf', 3, 1, 'books'], ['bookshelf', 3, 1, 'books'], ['table', 3, 3], ['plant', 1, 1], ['kitchen', 3, 2, 'kitchen']]);
+    } else if (type === 'gudang') {
+      const [rx0, rz0, rx1, rz1] = rooms[0];
+      for (let j = rz0 + 3; j < rz1 - 6; j += 5) for (let i = rx0 + 4; i < rx1 - 10; i += 11) this.placeAt(B, i, j, 8, 2, 0, 'shelfMisc', 'shelfMisc');
+      F(rooms[0], [['crate', 2, 2, 'crate'], ['crate', 2, 2, 'crate'], ['crate', 2, 2, 'crate'], ['crate', 2, 2, 'crate'], ['tools', 3, 2, 'tools'], ['tools', 3, 2, 'tools'], ['shedbox', 3, 2, 'shed']]);
+    } else if (type === 'toko_baju') {
+      F(rooms[0], [['rack', 4, 1, 'clothes'], ['rack', 4, 1, 'clothes'], ['rack', 4, 1, 'clothes'], ['wardrobe', 3, 2, 'clothes'], ['counter', 4, 2, 'desk'], ['plant', 1, 1], ['sofa', 4, 2]]);
+      const [rx0, rz0] = rooms[0]; this.placeAt(B, rx0 + 6, rz0 + 7, 5, 1, 0, 'rack', 'clothes');
+    } else if (type === 'pos_tentara') {
+      F(rooms[0], [['crate', 2, 2, 'army'], ['crate', 2, 2, 'army'], ['locker', 3, 1, 'army'], ['locker', 3, 1, 'locker'], ['crate', 2, 2, 'crate']]);
+      F(rooms[1], [['bed', 3, 4, null, 'sleep'], ['desk', 3, 2, 'desk'], ['medcab', 3, 1, 'medcab'], ['sofa', 4, 2]]);
+    } else if (type === 'spbu') {
+      F(rooms[0], [['shelfFood', 4, 1, 'shelfFood'], ['shelfFood', 4, 1, 'shelfFood'], ['fridge', 2, 2, 'fridge'], ['counter', 4, 2, 'desk'], ['shelfMisc', 4, 1, 'shelfMisc']]);
     }
     this.buildMeshes(B);
     return B;
@@ -317,6 +349,76 @@ export class World {
     mesh.position.set(x, 0, z); this.group.add(mesh);
     if (cont) { const id = 'o' + i + '_' + j; this.containers[id] = { id, kind: cont, x, z, items: null, name: name || CONTAINERS[cont].n }; }
     return mesh;
+  }
+
+  // petak kebun: tidak menghalangi jalan
+  addPlot(x, z, rot) {
+    const id = 'g' + Object.keys(this.plots).length;
+    const m = Mdl.makeFurniture('plot', 1.8, .9); m.position.set(x, 0, z); m.rotation.y = rot || 0; this.group.add(m);
+    const P = { id, x, z, rot: rot || 0, crop: null, t: 0, wet: 0, stage: -1, mesh: null };
+    this.plots[id] = P; return P;
+  }
+  addBarrel(x, z) {
+    const m = Mdl.makeFurniture('barrel', .8, .8);
+    if (!this.addSolidProp(m, x, z, 2, 2)) return null;
+    const id = 'w' + Object.keys(this.barrels).length;
+    this.barrels[id] = { id, x, z, lvl: 3 }; return this.barrels[id];
+  }
+  homeGarden(B, X0, Z0, X1, Z1) {
+    // halaman belakang rumah (sisi selatan untuk rumah berpintu utara)
+    const zb = B.z1 * CS + 1.6, x0 = B.x0 * CS + .8;
+    for (let k = 0; k < 4; k++) this.addPlot(x0 + 1.1 + k * 2.3, Math.min(zb + .6, Z1 - 1.5), 0);
+    this.addBarrel(x0 + 10.4, Math.min(zb + .6, Z1 - 1.5));
+    const [ri, rj] = this.cell(x0, zb - .6); this.reserve(ri - 1, rj - 1, ri + 25, rj + 5);
+  }
+  makeGarden(X0, Z0, X1, Z1) {
+    const R = this.rnd, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) this.addPlot(cx - 6 + c * 3.4 + 1, cz - 5.5 + r * 2.4, 0);
+    const shed = Mdl.makeFurniture('shedbox', 1.5, 1); shed.rotation.y = Math.PI;
+    this.addSolidProp(shed, cx - 7.5, Z0 + 3, 3, 2, 'shed', 'Lemari Kebun');
+    const s2 = Mdl.makeFurniture('shedbox', 1.5, 1); s2.rotation.y = Math.PI; this.addSolidProp(s2, cx + 7.5, Z0 + 3, 3, 2, 'shed', 'Lemari Kebun');
+    this.addBarrel(cx - 9, cz + 5); this.addBarrel(cx + 9, cz + 5);
+    const sg = Mdl.textSign('KEBUN KOMUNITAS', '#f3fff4', '#3f7a5a', 3.4, .7); sg.position.set(cx, 1.6, Z0 + 1.2); this.group.add(sg);
+    for (const s of [-1, 1]) { const post = new THREE.Mesh(Mdl.G.cyl(.06, .06, 1.6, 6), Mdl.toon(0xe2b38f)); post.position.set(cx + s * 1.5, .8, Z0 + 1.15); this.group.add(post); }
+    for (let t = 0; t < 10; t++) {
+      const x = X0 + 1 + R() * (X1 - X0 - 2), z = Z0 + 1 + R() * (Z1 - Z0 - 2);
+      if (Math.abs(x - cx) < 10 && Math.abs(z - cz) < 8) continue;
+      if (R() < .6) this.addSolidProp(Mdl.makeTree(R, false), x, z, 2, 2); else { const b = Mdl.makeBush(R); b.position.set(x, 0, z); this.group.add(b); }
+    }
+    this.garden = { x: cx, z: cz };
+  }
+  makeStation(B) {
+    // kanopi + pompa bensin di depan toko SPBU
+    const o = B.doorO, cz = o.z - 4.2, cx = o.x;
+    for (const dx of [-2.2, 2.2]) this.addSolidProp(Mdl.makeFurniture('pump', .9, .6), cx + dx, cz, 2, 2, 'pump', 'Pompa Bensin');
+    const can = new THREE.Group();
+    const top = Mdl.outline(new THREE.Mesh(Mdl.G.box(8, .35, 4.6), Mdl.toon(0xfff3e4)), 1.01); top.position.y = 3.3; can.add(top);
+    const band = new THREE.Mesh(Mdl.G.box(8.05, .14, 4.65), Mdl.toon(0xf59ab8)); band.position.y = 3.15; can.add(band);
+    can.position.set(cx, 0, cz); can.userData.dyn = true; this.group.add(can); this.canopies.push({ g: can, x0: cx - 4, x1: cx + 4, z0: cz - 2.3, z1: cz + 2.3 });
+    for (const [dx, dz] of [[-3.6, -2], [3.6, -2], [-3.6, 2], [3.6, 2]]) {
+      const post = new THREE.Mesh(Mdl.G.cyl(.12, .12, 3.2, 8), Mdl.toon(0xf7b2c9)); post.position.y = 1.6;
+      const pg = new THREE.Group(); pg.add(post); this.addSolidProp(pg, cx + dx, cz + dz, 1, 1);
+    }
+  }
+  makeSandbags(B) {
+    const o = B.doorO;
+    for (const dx of [-2.6, 2.6]) { const sb = Mdl.makeFurniture('sandbag', 1.6, .5); this.addSolidProp(sb, o.x + dx, o.z - 1.8, 4, 1); }
+    const flag = new THREE.Group(); const pole = new THREE.Mesh(Mdl.G.cyl(.04, .04, 4, 6), Mdl.toon(0xdde3ee)); pole.position.y = 2; flag.add(pole);
+    const cloth = new THREE.Mesh(Mdl.G.box(.9, .55, .03), Mdl.toon(0xf59ab8)); cloth.position.set(.47, 3.6, 0); flag.add(cloth);
+    this.addSolidProp(flag, o.x + 4.6, o.z - 1.6, 1, 1);
+  }
+  // titik acak di LUAR bangunan, jauh dari titik-titik tertentu (spawn zombie / kiriman)
+  randomOutdoor(rnd, avoid = [], minD = 0, x0 = 3, z0 = 3, x1 = WM - 3, z1 = WM - 3) {
+    for (let t = 0; t < 300; t++) {
+      const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0), i = Math.floor(x / CS), j = Math.floor(z / CS);
+      if (!this.inside(i, j)) continue;
+      let ok = true;
+      for (let a = -2; a <= 2 && ok; a++) for (let b = -2; b <= 2; b++) { const ii = i + a, jj = j + b; if (!this.inside(ii, jj) || this.owner[jj * G + ii] >= 0 || (Math.abs(a) < 2 && Math.abs(b) < 2 && this.blocked(ii, jj))) { ok = false; break; } }
+      if (!ok) continue;
+      if (avoid.some(p => Math.hypot(p.x - x, p.z - z) < minD)) continue;
+      return { x, z };
+    }
+    return null;
   }
 
   yard(X0, Z0, X1, Z1, B) {
@@ -426,7 +528,7 @@ export class World {
       const top = Mdl.outline(new THREE.Mesh(Mdl.G.box(w + .4, .35, d + .4), Mdl.toon(B.roof)), 1.01); top.position.y = .17; roof.add(top);
       const rim = new THREE.Mesh(Mdl.G.box(w + .5, .12, d + .5), Mdl.toon(0xfff3e4)); rim.position.y = .4; roof.add(rim);
       if (B.type === 'polisi') { const s = new THREE.Mesh(Mdl.G.sph(.25), new THREE.MeshBasicMaterial({ color: 0x9fc4ff })); s.position.set(0, .7, 0); roof.add(s); B.siren = s; }
-      if (B.type === 'apotek') { const c1 = new THREE.Mesh(Mdl.G.box(1.4, .4, .4), Mdl.toon(0xf59ab8)); c1.position.y = .7; roof.add(c1); const c2 = c1.clone(); c2.rotation.y = Math.PI / 2; roof.add(c2); }
+      if (B.type === 'apotek' || B.type === 'rumah_sakit') { const c1 = new THREE.Mesh(Mdl.G.box(1.4, .4, .4), Mdl.toon(0xf59ab8)); c1.position.y = .7; roof.add(c1); const c2 = c1.clone(); c2.rotation.y = Math.PI / 2; roof.add(c2); }
     }
     roof.position.set(cx, WH, cz); this.group.add(roof); B.roofMesh = roof;
     if (SIGN[B.type]) {
@@ -495,6 +597,9 @@ export class World {
     for (let k = 0; k < 9000; k++) { x.fillStyle = R() < .5 ? 'rgba(150,205,180,.45)' : 'rgba(230,250,238,.5)'; x.fillRect(R() * c.width, R() * c.height, 3 + R() * 5, 2 + R() * 3); }
     for (let k = 0; k < 500; k++) { x.fillStyle = ['#f7b2c9', '#fbe6a2', '#ffffff', '#c8b6e8'][k % 4]; x.beginPath(); x.arc(R() * c.width, R() * c.height, 2.5, 0, 7); x.fill(); }
     if (this.park) { x.fillStyle = '#f5e2c9'; x.beginPath(); x.arc(this.park.x * S, this.park.z * S, 7 * S, 0, 7); x.fill(); x.strokeStyle = '#e9cfae'; x.lineWidth = 6; x.stroke(); }
+    if (this.garden) { const g = this.garden; x.fillStyle = '#e6d3b4'; x.fillRect((g.x - 8) * S, (g.z - 7) * S, 16 * S, 14 * S); }
+    for (const c of this.canopies) { x.fillStyle = '#d9d3e0'; x.fillRect((c.x0 - 1.5) * S, (c.z0 - 1.5) * S, (c.x1 - c.x0 + 3) * S, (c.z1 - c.z0 + 4) * S); x.fillStyle = '#fbe6a2'; for (let t = c.x0; t < c.x1; t += 1.2) x.fillRect(t * S, (c.z1 + 1.8) * S, .6 * S, .12 * S); }
+    for (const P of Object.values(this.plots)) { x.fillStyle = '#a77a5e'; x.fillRect((P.x - 1) * S, (P.z - .55) * S, 2 * S, 1.1 * S); }
     // trotoar + jalan
     for (const [a, b] of ROADS) {
       x.fillStyle = '#efe2d6'; x.fillRect((a - 1.6) * S, 0, (b - a + 3.2) * S, c.height); x.fillRect(0, (a - 1.6) * S, c.width, (b - a + 3.2) * S);
@@ -533,8 +638,8 @@ export class World {
     this.minimap = this.makeMinimap();
   }
   makeMinimap() {
-    const c = document.createElement('canvas'); c.width = c.height = 320; const x = c.getContext('2d'); const S = 320 / WM;
-    x.drawImage(this.gc, 0, 0, 320, 320);
+    const N = 440, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); const S = N / WM;
+    x.drawImage(this.gc, 0, 0, N, N);
     for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
       const t = this.grid[j * G + i];
       if (t === C.WALL) { x.fillStyle = '#5d4277'; x.fillRect(i * CS * S, j * CS * S, CS * S + .5, CS * S + .5); }
@@ -591,13 +696,54 @@ export class World {
     g.position.set(c.x, 0, c.z); g.userData.bob = m; this.dyn.add(g); c.mesh = g;
   }
 
+  // ---------- kebun ----------
+  // tumbuh: 16 jam game kalau disiram, 30 jam kalau tidak
+  plotStage(P, now) {
+    if (!P.crop) return -1;
+    const k = (now - P.t) / (P.wet ? 960 : 1800);
+    return k >= 1 ? 2 : k >= .35 ? 1 : 0;
+  }
+  refreshPlot(P, now) {
+    const st = this.plotStage(P, now), key = st + ':' + P.crop + ':' + P.wet;
+    if (key === P.key) return st; P.key = key;
+    if (P.mesh) { this.dyn.remove(P.mesh); P.mesh = null; }
+    if (!P.crop && !P.wet) return st;
+    const g = new THREE.Group(); g.position.set(P.x, 0, P.z); g.rotation.y = P.rot;
+    if (P.wet) { const w = new THREE.Mesh(Mdl.G.box(1.7, .02, .8), Mdl.toon(0x6f4c40)); w.position.y = .125; g.add(w); }
+    if (P.crop) for (const dx of [-.55, 0, .55]) { const c = Mdl.makeCrop(P.crop, st); c.position.x = dx; g.add(c); }
+    if (st === 2) { const r = new THREE.Mesh(Mdl.G.tor(.95, .025), Mdl.basic(0xfff3a0)); r.rotation.x = Math.PI / 2; r.scale.set(1, .55, 1); r.position.y = .2; g.add(r); }
+    this.dyn.add(g); P.mesh = g;
+    return st;
+  }
+  // ---------- jebakan ----------
+  addTrap(x, z, hp, id) {
+    id = id || ('t' + Date.now().toString(36) + (this.pileSeq++));
+    const m = Mdl.makeTrap(); m.position.set(x, 0, z); m.rotation.y = Math.random() * 3; this.dyn.add(m);
+    return (this.traps[id] = { id, x, z, hp, mesh: m });
+  }
+  removeTrap(id) { const t = this.traps[id]; if (!t) return; this.dyn.remove(t.mesh); delete this.traps[id]; }
+  // ---------- kiriman udara ----------
+  addDrop(x, z, items, id, fall) {
+    id = id || ('d' + Date.now().toString(36) + (this.pileSeq++));
+    const m = Mdl.makeDrop(); m.position.set(x, fall ? 24 : 0, z); this.dyn.add(m);
+    if (!fall) m.userData.chute.visible = false;
+    const c = { id, kind: 'airdrop', x, z, items: items ?? null, name: 'Kiriman Udara', mesh: m, fall: fall ? 1 : 0 };
+    this.containers[id] = c; this.drops[id] = c; return c;
+  }
+  refreshDrop(c) { if (c.items && !c.items.length) { this.dyn.remove(c.mesh); delete this.containers[c.id]; delete this.drops[c.id]; } }
+
   // ---------- simpan/muat ----------
   state() {
     const containers = {};
     for (const [id, c] of Object.entries(this.containers)) if (c.items && c.kind !== 'pile') containers[id] = c.items;
     const openings = this.openings.filter(o => o.open || o.broken || o.barricade || o.hp !== (o.kind === 'door' ? 120 : 14)).map(o => [o.id, o.open ? 1 : 0, Math.round(o.hp), o.broken ? 1 : 0, o.barricade, Math.round(o.bhp)]);
     const piles = Object.values(this.piles).map(p => ({ id: p.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), items: p.items }));
-    return { containers, openings, piles };
+    const plots = Object.values(this.plots).filter(p => p.crop || p.wet).map(p => [p.id, p.crop, Math.round(p.t), p.wet]);
+    const barrels = Object.values(this.barrels).map(b => [b.id, +b.lvl.toFixed(1)]);
+    const traps = Object.values(this.traps).map(t => [t.id, +t.x.toFixed(2), +t.z.toFixed(2), t.hp]);
+    const drops = Object.values(this.drops).map(d => ({ id: d.id, x: +d.x.toFixed(2), z: +d.z.toFixed(2), items: d.items }));
+    for (const d of drops) delete containers[d.id];
+    return { v: WORLD_VER, containers, openings, piles, plots, barrels, traps, drops };
   }
   load(s) {
     if (!s) return;
@@ -605,6 +751,13 @@ export class World {
     for (const [id, open, hp, broken, bar, bhp] of s.openings || []) { const o = this.openings[id]; if (!o) continue; Object.assign(o, { open: !!open, hp, broken: !!broken, barricade: bar, bhp }); this.refreshOpening(o); }
     for (const p of Object.values(this.piles)) { p.items = []; this.refreshPile(p); }
     for (const p of s.piles || []) this.addPile(p.x, p.z, p.items, p.id);
+    for (const P of Object.values(this.plots)) { P.crop = null; P.t = 0; P.wet = 0; }
+    for (const [id, crop, t, wet] of s.plots || []) { const P = this.plots[id]; if (P) Object.assign(P, { crop, t, wet }); }
+    for (const [id, lvl] of s.barrels || []) if (this.barrels[id]) this.barrels[id].lvl = lvl;
+    for (const id of Object.keys(this.traps)) this.removeTrap(id);
+    for (const [id, x, z, hp] of s.traps || []) this.addTrap(x, z, hp, id);
+    for (const id of Object.keys(this.drops)) { this.dyn.remove(this.drops[id].mesh); delete this.containers[id]; delete this.drops[id]; }
+    for (const d of s.drops || []) this.addDrop(d.x, d.z, d.items, d.id, false);
   }
 }
 

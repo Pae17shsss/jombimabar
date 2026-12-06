@@ -1,10 +1,10 @@
 // ===== UI: HUD, kontrol sentuh/keyboard, tas, racik, ikon item =====
-import { FS } from './fullscreen.js?v=20261206f';
+import { FS } from './fullscreen.js?v=20261206g';
 import * as THREE from './lib/three.module.min.js';
-import { ITEMS, RECIPES, BOND_TIERS, SKILLS } from './config.js?v=20261206f';
-import { makeItem, makeHuman } from './models.js?v=20261206f';
-import { bondTier } from './game.js?v=20261206f';
-import { WM } from './world.js?v=20261206f';
+import { ITEMS, RECIPES, BOND_TIERS, SKILLS } from './config.js?v=20261206g';
+import { makeItem, makeHuman } from './models.js?v=20261206g';
+import { bondTier } from './game.js?v=20261206g';
+import { WM } from './world.js?v=20261206g';
 
 const $ = (s) => document.getElementById(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -119,6 +119,7 @@ export class UI {
     $('k-jurus').onclick = () => this.g?.jurusCinta();
     $('k-bag').onclick = () => this.openInv();
     $('k-craft').onclick = () => this.openCraft();
+    $('h-misp').onclick = () => { this.snd.init(); this.sheet?.kind === 'missions' ? this.closeSheet() : this.openMissions(); };
     $('k-emote').onclick = () => this.openEmote();
     $('k-light').onclick = () => this.toggleLight();
     $('k-menu').onclick = () => this.openPause();
@@ -148,6 +149,7 @@ export class UI {
       if (k === 'e') this.doAction(0);
       if (k === 'r') this.doAction(1);
       if (k === 'b') this.openCraft();
+      if (k === 'm') this.openMissions();
       if (k === 'h') this.g.hug();
       if (k === 'j') this.g.jurusCinta();
       if (k === 'f') this.toggleLight();
@@ -189,7 +191,9 @@ export class UI {
     if (g.me.sneak) b.push('<span class="badge">Mengendap</span>');
     const bh = b.join(''); if (bh !== this._bh) { $('h-badges').innerHTML = bh; this._bh = bh; }
     const h = Math.floor(g.time / 60), m = Math.floor(g.time % 60);
-    $('h-time').textContent = `Hari ${g.day} · ${pad(h)}:${pad(m)}${g.timeScale > 1 ? ' ⏩' : ''}`;
+    $('h-time').textContent = `Hari ${g.day} · ${pad(h)}:${pad(m)}${g.timeScale > 1 ? ' ⏩' : ''}${g.rain > .3 ? ' 🌧' : ''}`;
+    const ms = g.me.d.missions?.list || [], done = ms.filter(q => q.p >= q.n).length, mt = `Misi ${done}/${ms.length}`;
+    if (mt !== this._mt) { $('h-mis').textContent = mt; $('h-misp').classList.toggle('done', ms.length > 0 && done === ms.length); this._mt = mt; }
     $('h-sky').innerHTML = `<use href="#i-${g.night > .5 ? 'moon' : 'sun'}"/>`;
     const t = bondTier(g.bond);
     $('h-bond').textContent = `${BOND_TIERS[t].n} · ${Math.round(g.bond)}%`;
@@ -226,6 +230,13 @@ export class UI {
     for (const z of g.zombies.values()) if (!z.dead && Math.hypot(z.x - me.x, z.z - me.z) < 16) dot(z.x, z.z, z.state === 'chase' ? '#b0306f' : '#8fa88a', 3.5);
     if (this.pingAt && performance.now() - this.pingAt.t < 8000) dot(this.pingAt.x, this.pingAt.z, this.pingAt.d ? '#ff4f8b' : '#fbe6a2', 6 + Math.sin(performance.now() / 150) * 2);
     if (g.partner && !g.partner.offline) dot(g.partner.x, g.partner.z, '#f59ab8', 6);
+    if (g.cat?.adopted) dot(g.cat.x, g.cat.z, '#ffb070', 4);
+    for (const c of Object.values(g.world.drops)) { // kiriman udara: titik berkedip, panah di tepi kalau jauh
+      let sx = (c.x - me.x + R) * S, sz = (c.z - me.z + R) * S; const out = sx < 6 || sz < 6 || sx > W - 6 || sz > W - 6;
+      if (out) { const a = Math.atan2(sz - W / 2, sx - W / 2); sx = W / 2 + Math.cos(a) * (W / 2 - 9); sz = W / 2 + Math.sin(a) * (W / 2 - 9); }
+      x.fillStyle = performance.now() % 800 < 450 ? '#ff4f8b' : '#fff3a0'; x.strokeStyle = '#2f2440'; x.lineWidth = 2;
+      x.beginPath(); x.rect(sx - 5, sz - 5, 10, 10); x.fill(); x.stroke();
+    }
     const hp = g.homePos; if (hp) { const sx = (hp.x - me.x + R) * S, sz = (hp.z - me.z + R) * S; x.fillStyle = '#fff'; x.font = '900 16px Nunito'; x.textAlign = 'center'; if (sx > 0 && sz > 0 && sx < W && sz < W) x.fillText('⌂', sx, sz + 5); }
     x.save(); x.translate(W / 2, W / 2); x.rotate(-me.yaw + Math.PI); x.fillStyle = '#fff'; x.strokeStyle = '#2f2440'; x.lineWidth = 2;
     x.beginPath(); x.moveTo(0, -8); x.lineTo(6, 6); x.lineTo(-6, 6); x.closePath(); x.fill(); x.stroke(); x.restore();
@@ -259,6 +270,24 @@ export class UI {
   downed(on) { $('down').classList.toggle('hidden', !on); }
   saved(t) { const s = $('h-saved'); s.textContent = t; s.style.opacity = 1; clearTimeout(this._st); this._st = setTimeout(() => s.style.opacity = 0, 2200); }
   ping(x, z, d) { this.pingAt = { x, z, d, t: performance.now() }; }
+  // ---------- misi harian ----------
+  openMissions() {
+    const g = this.g; if (!g) return;
+    this.openSheet('missions', `Misi Hari ${g.day}`); this.renderMissions(); this.snd.play('open', undefined, undefined, .5);
+  }
+  refreshMissions() { if (this.sheet?.kind === 'missions') this.renderMissions(); }
+  renderMissions() {
+    const g = this.g, ms = g.me.d.missions?.list || [], body = this.sheet.body;
+    body.innerHTML = ms.map(q => { const ok = q.p >= q.n; return `<div class="recipe mis${ok ? ' ok' : ''}"><img src="${iconFor(q.r)}" alt=""><div style="flex:1"><b>${ok ? '✓ ' : ''}${esc(q.t)}</b><div class="need">Hadiah: ${esc(ITEMS[q.r].n)}${q.rn > 1 ? ' ×' + q.rn : ''} · +ikatan · +XP semua skill</div><div class="tr"><div class="fi" style="width:${Math.round(q.p / q.n * 100)}%"></div></div></div><b class="mcount">${q.p}/${q.n}</b></div>`; }).join('')
+      + `<p class="note">Misi baru setiap pagi. Kerjakan berdua — hadiahnya bikin ikatan makin kuat.</p>
+      <h4>Tips kota yang diperluas</h4><ul class="tips">
+      <li>🌱 Tanam benih di petak kebun belakang rumah, siram dengan Botol Air → panen tomat/wortel.</li>
+      <li>🛢️ Tong air hujan terisi sendiri saat hujan. Hujan juga membuat zombie lebih sulit melihat & mendengar.</li>
+      <li>🪂 Kiriman udara jatuh siang hari mulai Hari 2 — isinya langka, tapi suaranya memancing zombie.</li>
+      <li>🧨 Petasan memancing zombie menjauh. Jebakan Paku menahan & melukai mereka.</li>
+      <li>🐱 Beri makan kucing liar di taman — Mochi akan ikut dan mendesis kalau ada zombie.</li>
+      <li>🚪 Zombie hanya bisa masuk lewat pintu terbuka/rusak atau jendela pecah. Tutup pintu & barikade jendela!</li></ul>`;
+  }
   askHug(name, ok) {
     const a = $('ask'); a.innerHTML = `<span>${esc(name)} mau memelukmu</span>`;
     const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Peluk balik'; b.onclick = () => { a.classList.add('hidden'); ok(); };
@@ -319,6 +348,8 @@ export class UI {
     if (def.eat) acts.push([def.cat === 'minuman' ? 'Minum' : 'Makan', () => g.useItem(i)]);
     if (def.med) acts.push(['Obati diri', () => g.useItem(i)]);
     if (def.comfort) acts.push(['Peluk boneka', () => g.useItem(i)]);
+    if (def.book) acts.push(['Baca buku', () => g.useItem(i)]);
+    if (def.trap) acts.push(['Pasang di depanku', () => g.useItem(i)]);
     if (def.wpn || def.throwable) acts.push(['Pegang', () => g.equip(i)]);
     if (it.id === 'senter') acts.push([g.me.d.lightOn ? 'Matikan' : 'Nyalakan', () => g.equip(i)]);
     if (g.partner && !g.partner.offline) acts.push([def.gift ? `Hadiahkan ke ${g.partner.d.name}` : def.eat ? `Suapin ${g.partner.d.name}` : `Beri ke ${g.partner.d.name}`, () => g.giveTo(i)]);

@@ -1,9 +1,10 @@
 // ===== Inti game: entitas, AI zombie, combat, kebutuhan, couple, sinkronisasi =====
 import * as THREE from './lib/three.module.min.js';
-import { ITEMS, RECIPES, ZTYPES, BOND_TIERS, SKILLS, GAME, CONTAINERS } from './config.js?v=20261206f';
-import { World, CS, G, WM, C, rng, addItem } from './world.js?v=20261206f';
-import * as Mdl from './models.js?v=20261206f';
-import { bakeNode, disposeBaked } from './bake.js?v=20261206f';
+import { ITEMS, RECIPES, ZTYPES, BOND_TIERS, SKILLS, GAME, CONTAINERS } from './config.js?v=20261206g';
+import { World, CS, G, WM, C, rng, addItem, WORLD_VER } from './world.js?v=20261206g';
+import { installFeatures } from './features.js?v=20261206g';
+import * as Mdl from './models.js?v=20261206g';
+import { bakeNode, disposeBaked } from './bake.js?v=20261206g';
 
 const ZT = Object.keys(ZTYPES);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -11,7 +12,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const angLerp = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
 const D2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion();
-const SKY_DAY = new THREE.Color(0xd5ebf8), SKY_NIGHT = new THREE.Color(0x2a2142), SKY_PINK = new THREE.Color(0x3a1f3e), SKY_DUSK = new THREE.Color(0xf4b7c9);
+const SKY_RAIN = new THREE.Color(0x9aa3b8), SKY_DAY = new THREE.Color(0xd5ebf8), SKY_NIGHT = new THREE.Color(0x2a2142), SKY_PINK = new THREE.Color(0x3a1f3e), SKY_DUSK = new THREE.Color(0xf4b7c9);
 const NEED_W = { food: .045, water: .07, energy: .05 };
 
 export function newPlayerData(slot, name, look) {
@@ -104,6 +105,7 @@ class Zb {
     let rx = fast ? .35 : .12, rz = Math.sin(ph * .5) * (this.type === 'fatty' ? .12 : .06), y = Math.abs(Math.sin(ph)) * .04 * w;
     if (this.mesh.userData.crawl) { rx = 1.35; y = .18; P.armL.rotation.x = -2.6 + Math.sin(this.t * 4) * .5; P.armR.rotation.x = -2.6 - Math.sin(this.t * 4) * .5; }
     if (this.stun > 0) { rx -= .4; }
+    if (this.climb > 0) { this.climb -= dt; rx = .7; y = .28 + Math.sin(this.t * 9) * .05; P.armL.rotation.x = -2.4; P.armR.rotation.x = -2.2; }
     if (this.dead) { this.deadT += dt; rx = Math.min(1.55, this.deadT * 4) * -1; y = .15 - Math.min(.1, this.deadT * .02); if (this.deadT > 4) m.scale.multiplyScalar(.97); }
     m.position.set(this.x, y, this.z); m.rotation.set(rx, this.yaw, rz, 'YXZ');
     if (this.flash > 0) { this.flash -= dt; m.scale.setScalar((this.type === 'fatty' ? 1.15 : 1) * (1 + this.flash * .6)); }
@@ -163,7 +165,7 @@ export class Game {
     this.clearWorld();
     this.world = new World(424242); this.scene.add(this.world.group);
     const R = rng(5);
-    for (let k = 0; k < 18; k++) { const p = this.world.randomFree(R, 26, 26, 56, 56); this.spawnZombie(ZT[(R() * 3) | 0], p.x, p.z); }
+    for (let k = 0; k < 18; k++) { const p = this.world.randomFree(R, WM / 2 - 14, WM / 2 - 14, WM / 2 + 14, WM / 2 + 14); this.spawnZombie(ZT[(R() * 3) | 0], p.x, p.z); }
     this.mode = 'menu'; this.time = 19.4 * 60; this.isHost = true;
   }
   clearWorld() {
@@ -173,6 +175,7 @@ export class Game {
     for (const s of this.splats) this.scene.remove(s); this.splats = [];
     for (const f of this.floats) f.el.remove(); this.floats = []; this.fires = [];
     if (this.world) { for (const f of this.world.furn) if (f.blanket) { this.scene.remove(f.blanket); disposeBaked(f.blanket); } this.scene.remove(this.world.group); }
+    this.clearFeatures?.();
     this.world = null;
   }
 
@@ -185,34 +188,46 @@ export class Game {
     const home = this.world.buildings.find(b => b.home);
     this.homePos = { x: home.cx, z: home.cz + .3 };
     const S = o.save;
-    if (S && S.objs) {
+    const migrate = !!(S && S.objs && S.objs.v !== WORLD_VER); // kota lama → kota diperluas
+    if (S && S.objs && !migrate) {
       this.world.load(S.objs); this.time = S.time ?? 8 * 60; this.day = S.day ?? 1; this.bond = S.bond ?? 0; this.dormant = S.dormant || []; this.zid = S.zid || 1;
       this.stats = S.stats || { kills: 0 }; this.sleptDay = S.sleptDay || 0;
     } else {
-      this.world.homeStarter(); this.time = 8 * 60; this.day = 1; this.bond = 0; this.stats = { kills: 0 }; this.sleptDay = 0;
-      this.populate(85);
+      this.world.homeStarter(); this.time = 8 * 60; this.day = S?.day ?? 1; this.bond = S?.bond ?? 0; this.stats = S?.stats || { kills: 0 }; this.sleptDay = S?.sleptDay || 0;
+      this.dormant = []; this.populate(150);
     }
-    const place = (d, off) => { if (!d.x) { const p = this.world.randomFree(rng(off + 3), home.x0 * CS + 1.2, home.z0 * CS + 1.2, home.x1 * CS - 1.2, home.z1 * CS - 1.2); d.x = p.x; d.z = p.z; } };
+    const place = (d, off) => { if (!d.x || d.wv !== WORLD_VER) { d.wv = WORLD_VER; const p = this.world.randomFree(rng(off + 3), home.x0 * CS + 1.2, home.z0 * CS + 1.2, home.x1 * CS - 1.2, home.z1 * CS - 1.2); d.x = p.x; d.z = p.z; } };
     place(o.me, 1);
     this.me = new Pl(this, o.me, 'local'); this.players.push(this.me);
     if (o.me.hp <= 0) { o.me.hp = 40; }
     if (o.bot) { const bd = o.partner; place(bd, 2); this.partner = new Pl(this, bd, 'bot'); this.players.push(this.partner); }
     else if (o.partner) { this.partner = new Pl(this, o.partner, 'remote'); this.partner.offline = true; this.partner.mesh.visible = false; this.players.push(this.partner); }
     this.online = {}; this.isHost = this.solo || this.slot === 'p1';
+    this.initFeatures(migrate ? { day: this.day } : S);
+    if (!S || migrate) this.rollWeather();
     this.camT.set(this.me.x, 0, this.me.z);
     try { this.camera(1, this.zoom); this.renderer.compile(this.scene, this.cam); } catch (e) {}
     this.hugReq = null; this.action = null; this.timeScale = 1; this.paused = false;
     this.ui.onStart(this);
-    if (!S) this.ui.banner('Hari 1', 'Kota Lembayung sudah sunyi. Rumah kalian jadi tempat aman pertama.');
+    if (migrate) this.ui.banner('Kota diperluas!', 'Ada rumah sakit, sekolah, gudang, SPBU, pos tentara, kebun & kucing. Cek misi harian!');
+    else if (!S) this.ui.banner('Hari 1', 'Kota Lembayung sudah sunyi. Rumah kalian jadi tempat aman pertama.');
     else this.ui.banner('Hari ' + this.day, 'Selamat datang kembali. Progres kalian aman tersimpan.');
   }
+  // zombie hanya dimunculkan di LUAR bangunan. Yang ada di dalam gedung jauh memang sudah
+  // terkurung di sana sejak awal (tidak pernah muncul tiba-tiba di dalam rumah kalian).
   populate(n) {
-    const R = Math.random;
-    const home = this.homePos;
+    const R = Math.random, W = this.world, home = this.homePos;
     for (let k = 0; k < n; k++) {
-      const p = this.world.randomFree(R);
-      if (Math.hypot(p.x - home.x, p.z - home.z) < 16) continue;
+      const p = W.randomOutdoor(R, [home], 18); if (!p) continue;
       this.dormant.push([this.pickType(), +p.x.toFixed(1), +p.z.toFixed(1), null]);
+    }
+    for (const B of W.buildings) {
+      if (B.home || R() > .55) continue;
+      const cx = (B.x0 + B.x1) / 2 * CS, cz = (B.z0 + B.z1) / 2 * CS; if (Math.hypot(cx - home.x, cz - home.z) < 30) continue;
+      for (let k = 1 + (R() * 2 | 0); k > 0; k--) {
+        const p = W.randomFree(R, B.x0 * CS + 1, B.z0 * CS + 1, B.x1 * CS - 1, B.z1 * CS - 1);
+        if (W.buildingAt(p.x, p.z) === B.i) this.dormant.push([this.pickType(), +p.x.toFixed(1), +p.z.toFixed(1), null]);
+      }
     }
   }
   pickType() {
@@ -240,7 +255,7 @@ export class Game {
   updMenu(dt) {
     this.time += dt * 2; if (this.time > 23 * 60) this.time = 18.5 * 60;
     const t = performance.now() / 1000 * .05;
-    this.camT.set(40 + Math.cos(t) * 10, 0, 40 + Math.sin(t) * 10);
+    this.camT.set(WM / 2 + Math.cos(t) * 10, 0, WM / 2 + Math.sin(t) * 10);
     for (const z of this.zombies.values()) { this.zWander(z, dt); z.anim(dt); }
     if (this.world.carousel) this.world.carousel.userData.spin.rotation.y += dt * .3;
     this.lighting(dt); this.camera(dt, 1.35);
@@ -269,7 +284,7 @@ export class Game {
     // zombie
     if (this.isHost) this.simZombies(dt); else this.lerpZombies(dt);
     // efek
-    this.updFx(dt); this.updFires(dt);
+    this.updFx(dt); this.updFires(dt); this.updFeatures(dt);
     for (const p of Object.values(W.piles)) if (p.mesh) { p.mesh.userData.bob.position.y = .3 + Math.sin(performance.now() / 300) * .05; p.mesh.userData.bob.rotation.y += dt; }
     if (W.carousel) W.carousel.userData.spin.rotation.y += dt * (this.carouselT > 0 ? 1.2 : .05);
     if (this.carouselT > 0) this.carouselT -= dt;
@@ -379,7 +394,7 @@ export class Game {
     // arah: tujuan mouse atau zombie terdekat di depan
     if (this.input.aim) { const p = this.screenToGround(this.input.aim.x, this.input.aim.y); this.input.aim = null; if (p) me.yaw = Math.atan2(p.x - me.x, p.z - me.z); }
     else { const t = this.nearestZombie(me, def?.wpn?.ranged ? 12 : 3.2, Math.PI * .6); if (t) me.yaw = Math.atan2(t.x - me.x, t.z - me.z); }
-    if (def?.throwable) { this.throwMolotov(); return; }
+    if (def?.throwable) { this.throwItem(it.id); return; }
     const w = def?.wpn || { dmg: 6, rng: 1.25, cd: .55, kb: 3.4, shove: 1 };
     const lvl = d.skills.tarung.l;
     me.atkCd = w.cd * (1 - lvl * .03) * (d.energy < 10 ? 1.4 : 1);
@@ -449,7 +464,7 @@ export class Game {
     z.dead = true; z.deadT = 0; z.spd = 0;
     this.snd.play('squish', z.x, z.z); this.gooBurst(z.x, z.z, 14); this.addSplat(z.x, z.z, z.type === 'fatty' ? 2.4 : 1.3);
     this.stats.kills++;
-    if (slot === this.slot) this.me.d.kills++;
+    if (slot === this.slot) { this.me.d.kills++; this.mission('kill'); }
     else if (this.net) this.send({ t: 'zd', id: z.id, k: slot });
     if (z.type === 'fatty') {
       for (const p of this.players) if (!p.downed && D2(p, z) < 2.2) this.damagePlayer(p, 8, false, z);
@@ -459,15 +474,6 @@ export class Game {
       const drop = ['permen', 'kain', 'peluru', 'perban', 'coklat', 'paku', 'botol'][Math.random() * 7 | 0];
       const c = this.world.addPile(z.x, z.z, addItem([], drop, drop === 'peluru' ? 3 : 1)); this.syncCont(c);
     }
-  }
-  throwMolotov() {
-    const me = this.me; if (!this.take('molotov', 1) && !(me.d.hand && me.d.hand.id === 'molotov')) return;
-    if (me.d.hand && me.d.hand.id === 'molotov') { me.d.hand = null; if (this.take('molotov', 1)) me.d.hand = { id: 'molotov', n: 1 }; me.setHeld(me.d.hand?.id || null); }
-    const t = this.nearestZombie(me, 9, .8);
-    const tx = t ? t.x : me.x + Math.sin(me.yaw) * 6, tz = t ? t.z : me.z + Math.cos(me.yaw) * 6;
-    me.atkCd = 1; me.swing = 1;
-    const m = Mdl.makeItem('molotov'); m.position.set(me.x, 1.2, me.z); this.scene.add(m);
-    this.fx.push({ m, life: .6, max: .6, kind: 'proj', sx: me.x, sz: me.z, tx, tz, done: () => this.fireAt(tx, tz, true) });
   }
   fireAt(x, z, local) {
     this.snd.play('fire', x, z); this.snd.play('glass', x, z, .6);
@@ -491,6 +497,7 @@ export class Game {
     if (p.kind === 'bot') { p.d.hp -= amt * .7; p.hurt = .25; if (p.d.hp <= 0 && !p.downed) { p.downed = true; p.downT = 50; this.ui.toast(`${p.d.name} pingsan! Tolong dia!`, 'bad'); this.snd.play('downed'); } return; }
     const d = p.d; if (p.downed) return;
     if (p.sleep) this.wake();
+    if (this.count('jaket')) { amt *= 1 - ITEMS.jaket.armor; if (bite && Math.random() < .5) { bite = false; this.floatText(p.x, 1.8, p.z, 'Jaket menahan gigitan!', '#6a8fd8'); } }
     d.hp = clamp(d.hp - amt, 0, 100); p.hurt = .3; this.snd.play('hurt', p.x, p.z); this.ui.hurtFlash();
     d.mood = clamp(d.mood - 4, 0, 100);
     if (Math.random() < .35) { if (!d.bleed) this.ui.toast('Kamu berdarah! Pakai perban.', 'bad'); d.bleed = 1; }
@@ -587,7 +594,12 @@ export class Game {
         // dinding/jendela di depan → gedor
         const ahead = W.cell(z.x + dx / n * .55, z.z + dz / n * .55); const k = ahead[1] * G + ahead[0];
         if (W.inside(ahead[0], ahead[1]) && W.grid[k] === C.OBJ && !W.openPass(W.openings[W.objAt[k]])) { this.bash(z, W.openings[W.objAt[k]], dt); speed = 0; }
-        else { const bx = z.x, bz = z.z; W.move(z, dx / n * speed * dt, dz / n * speed * dt, .28); z.spd = Math.hypot(z.x - bx, z.z - bz) / dt; z.yaw = angLerp(z.yaw, Math.atan2(dx, dz), dt * 6); }
+        else {
+          // memanjat lewat jendela pecah: lambat & terlihat jelas
+          const [ci, cj] = W.cell(z.x, z.z), ck = cj * G + ci, ak = W.inside(ahead[0], ahead[1]) ? k : -1;
+          const win = (W.grid[ck] === C.OBJ && W.openings[W.objAt[ck]].kind === 'win') || (ak >= 0 && W.grid[ak] === C.OBJ && W.openings[W.objAt[ak]].kind === 'win');
+          if (win) { speed *= .35; z.climb = .4; }
+          const bx = z.x, bz = z.z; W.move(z, dx / n * speed * dt, dz / n * speed * dt, .28); z.spd = Math.hypot(z.x - bx, z.z - bz) / dt; z.yaw = angLerp(z.yaw, Math.atan2(dx, dz), dt * 6); }
       }
       if (speed === 0) z.spd = 0;
       z.anim(dt);
@@ -614,7 +626,7 @@ export class Game {
     const fx = Math.sin(z.yaw), fz = Math.cos(z.yaw);
     for (const p of alive) {
       const d = D2(z, p);
-      let sight = z.T.sight * (this.night > .5 ? (p.light ? 1.1 : .6) : 1) * (p.sneak ? .55 : 1);
+      let sight = z.T.sight * (this.night > .5 ? (p.light ? 1.1 : .6) : 1) * (p.sneak ? .55 : 1) * (1 - .25 * (this.rain || 0));
       if (p.sleep) sight *= .5;
       if (d > sight || d > bd) continue;
       const dot = ((p.x - z.x) * fx + (p.z - z.z) * fz) / Math.max(d, .01);
@@ -655,6 +667,7 @@ export class Game {
     this.world.refreshOpening(o); this.syncOp(o);
   }
   noise(x, z, r, quiet) {
+    r *= 1 - .3 * (this.rain || 0);
     if (this.isHost) this.noises.push({ x, z, r });
     else if (!quiet || r > 6) this.send({ t: 'nz', x: +x.toFixed(1), z: +z.toFixed(1), r });
     if (!quiet && r >= 15) this.ring(x, z, r);
@@ -667,6 +680,7 @@ export class Game {
       const x = e === 0 ? 3 : e === 1 ? WM - 3 : t, z = e === 2 ? 3 : e === 3 ? WM - 3 : t;
       this.dormant.push([this.pickType(), +x.toFixed(1), +z.toFixed(1), null]);
     }
+    this.rollWeather(); this.missionsCheck();
     this.ui.banner('Hari ' + this.day, this.day % 3 === 0 ? 'Malam ini Bulan Pink. Gerombolan akan datang — barikade rumah kalian!' : 'Matahari pastel terbit lagi. Kalian masih bersama.');
     this.send({ t: 'banner', d: this.day });
     this.save();
@@ -675,9 +689,10 @@ export class Game {
     const ref = this.players.filter(p => !(p.kind === 'remote' && p.offline));
     const n = 10 + this.day * 2;
     for (let k = 0; k < n; k++) {
-      const p = ref[k % ref.length], a = Math.random() * 6.28, r = 26 + Math.random() * 8;
-      const pos = this.world.randomFree(Math.random, clamp(p.x + Math.cos(a) * r, 3, WM - 3) - 2, clamp(p.z + Math.sin(a) * r, 3, WM - 3) - 2, clamp(p.x + Math.cos(a) * r, 3, WM - 3) + 2, clamp(p.z + Math.sin(a) * r, 3, WM - 3) + 2);
-      const z = this.spawnZombie(this.pickType(), pos.x, pos.z); z.state = 'investigate'; z.goal = { x: p.x, z: p.z };
+      const p = ref[k % ref.length];
+      const pos = this.world.randomOutdoor(Math.random, ref, 24, clamp(p.x - 40, 3, WM - 3), clamp(p.z - 40, 3, WM - 3), clamp(p.x + 40, 3, WM - 3), clamp(p.z + 40, 3, WM - 3));
+      if (!pos) continue;
+      const z = this.spawnZombie(this.pickType(), pos.x, pos.z); z.state = 'investigate'; z.goal = { x: p.x + (Math.random() - .5) * 3, z: p.z + (Math.random() - .5) * 3 };
     }
     this.ui.banner('Bulan Pink!', `${n} zombie bergerak ke arah kalian. Bertahan sampai pagi!`);
     this.send({ t: 'banner', h: n });
@@ -704,6 +719,10 @@ export class Game {
       b.spd = 0; return;
     }
     if (b.bed) { b.bed = null; W.collide(b, .3); }
+    // tutup lagi pintu yang tadi dibuka, kalau kalian berdua sudah di sisi yang sama
+    const od = b.openedDoor;
+    if (od && od.open && od.hp > 0 && !od.barricade && D2(b, od) > 1.7 && D2(me, od) > 1.7 && W.buildingAt(b.x, b.z) === W.buildingAt(me.x, me.z) && !this.zombieAt(od, 1)) { od.open = false; W.refreshOpening(od); this.snd.play('door', od.x, od.z); b.openedDoor = null; }
+    else if (od && (!od.open || D2(b, od) > 12)) b.openedDoor = null;
     b.d.hp = Math.min(100, b.d.hp + dt * .4);
     let goal = null, spd = 3.1;
     const dme = D2(b, me);
@@ -731,14 +750,14 @@ export class Game {
       for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const ni = i + x, nj = j + y; if (!W.inside(ni, nj) || W.blocked(ni, nj)) continue; const v = b.flow[nj * G + ni]; if (v < best) { best = v; bi = ni; bj = nj; } }
       if (bi >= 0) { tx = (bi + .5) * CS; tz = (bj + .5) * CS; }
       else { // pintu tertutup → buka
-        for (const o of W.openings) if (o.kind === 'door' && !o.open && !o.barricade && o.hp > 0 && Math.hypot(o.x - b.x, o.z - b.z) < 1.6) { o.open = true; W.refreshOpening(o); this.snd.play('door', o.x, o.z); }
+        for (const o of W.openings) if (o.kind === 'door' && !o.open && !o.barricade && o.hp > 0 && Math.hypot(o.x - b.x, o.z - b.z) < 1.6) { o.open = true; b.openedDoor = o; W.refreshOpening(o); this.snd.play('door', o.x, o.z); }
       }
     }
     const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz) || 1, bx = b.x, bz = b.z;
     W.move(b, dx / d * spd * dt, dz / d * spd * dt, .3);
     b.spd = Math.hypot(b.x - bx, b.z - bz) / Math.max(dt, 1e-3);
     b.yaw = angLerp(b.yaw, Math.atan2(dx, dz), dt * 10);
-    if (b.spd < .2 && d > .5) { for (const o of W.openings) if (o.kind === 'door' && !o.open && !o.barricade && o.hp > 0 && Math.hypot(o.x - b.x, o.z - b.z) < 1.6) { o.open = true; W.refreshOpening(o); this.snd.play('door', o.x, o.z); } }
+    if (b.spd < .2 && d > .5) { for (const o of W.openings) if (o.kind === 'door' && !o.open && !o.barricade && o.hp > 0 && Math.hypot(o.x - b.x, o.z - b.z) < 1.6) { o.open = true; b.openedDoor = o; W.refreshOpening(o); this.snd.play('door', o.x, o.z); } }
     b.light = this.night > .15; b.setHeld('tongkat');
     b.d.x = b.x; b.d.z = b.z;
   }
@@ -775,10 +794,12 @@ export class Game {
     }
     if (best?.o) {
       const o = best.o, canB = this.has('palu') && this.count('papan') >= 1 && this.count('paku') >= 2;
-      if (o.kind === 'door' && o.hp > 0 && !o.barricade) A.push({ label: o.open ? 'Tutup pintu' : 'Buka pintu', fn: () => { o.open = !o.open; W.refreshOpening(o); this.snd.play('door', o.x, o.z); this.syncOp(o); }, tgt: o });
-      if (o.barricade < 3 && (o.kind === 'win' || !o.open || o.hp <= 0)) A.push({ label: canB ? `Barikade ${o.kind === 'door' ? 'pintu' : 'jendela'}` : 'Barikade (butuh palu, papan, 2 paku)', fn: () => canB ? this.startAction(2.6 * (1 - this.me.d.skills.tukang.l * .07), 'Memaku papan…', () => this.barricade(o), () => this.snd.play('hammer', o.x, o.z)) : this.snd.play('deny'), tgt: o });
+      if (o.kind === 'door' && o.hp > 0 && !o.barricade) A.push({ label: o.open ? 'Tutup pintu' : 'Buka pintu', fn: () => { if (o.open && this.zombieAt(o)) { this.blockedDoor(); return; } o.open = !o.open; W.refreshOpening(o); this.snd.play('door', o.x, o.z); this.syncOp(o); }, tgt: o });
+      if (o.barricade < 3 && (o.kind === 'win' || !o.open || o.hp <= 0)) A.push({ label: canB ? `Barikade ${o.kind === 'door' ? 'pintu' : 'jendela'}` : 'Barikade (butuh palu, papan, 2 paku)', fn: () => canB ? this.zombieAt(o) ? this.blockedDoor() : this.startAction(2.6 * (1 - this.me.d.skills.tukang.l * .07), 'Memaku papan…', () => this.barricade(o), () => this.snd.play('hammer', o.x, o.z)) : this.snd.play('deny'), tgt: o });
       if (o.barricade > 0 && this.has('palu')) A.push({ label: 'Lepas papan', fn: () => this.startAction(1.6, 'Mencabut papan…', () => { o.barricade--; o.bhp = o.barricade ? 40 : 0; this.give('papan', 1); W.refreshOpening(o); this.syncOp(o); }), tgt: o });
     }
+    const F = []; this.featureActions(F);
+    if (F.length) { const fd = D2(F[0].tgt, me); if (!best || fd < bd) A.unshift(...F); else A.push(...F); }
     if (best?.car) A.push({ label: 'Naik komidi putar', fn: () => { this.carouselT = 8; this.snd.play('carousel', W.park.x, W.park.z); this.noise(W.park.x, W.park.z, 18); this.me.d.mood = clamp(this.me.d.mood + 15, 0, 100); this.ui.toast('Musiknya indah… dan zombie juga mendengarnya.', 'love'); this.sendFx({ k: 'carousel' }); } });
     return A;
   }
@@ -787,11 +808,15 @@ export class Game {
     if (tick) { tick(); const iv = setInterval(() => { if (this.action?.label !== label) return clearInterval(iv); tick(); }, 500); }
   }
   cancelAction() { if (this.action) { this.action = null; this.ui.progress(0); } }
+  // ada zombie tepat di ambang pintu/jendela? (menutup pintu tidak boleh "memindahkan" zombie ke dalam)
+  zombieAt(o, r = .8) { for (const z of this.zombies.values()) if (!z.dead && Math.hypot(z.x - o.x, z.z - o.z) < r) return z; return null; }
+  blockedDoor() { this.snd.play('deny'); this.ui.toast('Ada zombie di ambang! Dorong / kalahkan dulu.', 'bad'); }
   barricade(o) {
+    if (this.zombieAt(o)) { this.blockedDoor(); return; }
     if (!(this.has('palu') && this.take('papan', 1) && this.take('paku', 2))) return;
     o.barricade = Math.min(3, o.barricade + 1); o.bhp = 40 + this.me.d.skills.tukang.l * 8;
     this.world.refreshOpening(o); this.syncOp(o); this.snd.play('hammer', o.x, o.z); this.noise(o.x, o.z, 8);
-    this.xp('tukang', 18); this.ui.toast(`Barikade ${o.barricade}/3 terpasang`, 'good');
+    this.xp('tukang', 18); this.mission('barricade'); this.ui.toast(`Barikade ${o.barricade}/3 terpasang`, 'good');
   }
   doRevive() {
     const P = this.partner; if (!P || !P.downed) return;
@@ -801,7 +826,7 @@ export class Game {
   }
   openCont(c) {
     const fresh = c.items === null && c.kind !== 'pile';
-    const go = () => { this.world.lootFor(c.id); this.snd.play('open', c.x, c.z); this.ui.openCont(c); };
+    const go = () => { this.world.lootFor(c.id); this.snd.play('open', c.x, c.z); this.ui.openCont(c); if (fresh) this.mission('loot'); };
     if (fresh) this.startAction(.7, `Menggeledah ${c.name}…`, go); else go();
   }
   syncCont(c) { this.send({ t: 'ct', id: c.id, it: c.items, k: c.kind, x: +c.x.toFixed(2), z: +c.z.toFixed(2) }); }
@@ -827,6 +852,7 @@ export class Game {
     }
     if (c.kind === 'pile') this.world.refreshPile(c);
     this.syncCont(c);
+    if (c.kind === 'airdrop') this.world.refreshDrop(c);
   }
   useItem(idx) {
     const d = this.me.d, it = d.inv[idx]; if (!it) return; const def = ITEMS[it.id];
@@ -845,7 +871,13 @@ export class Game {
     } else if (def.comfort) {
       const now = Date.now(); if ((d.cd.comfort || 0) > now) { this.ui.toast('Kamu baru saja memeluknya. Nanti lagi ya.', ''); return; }
       d.cd.comfort = now + 90000; d.mood = clamp(d.mood + def.comfort, 0, 100); this.hearts(this.me.x, this.me.z, 3); this.snd.play('hug'); this.ui.toast('Memeluk boneka… sedikit lebih tenang.', 'love');
-    } else if (def.wpn || def.throwable || it.id === 'senter') this.equip(idx);
+    } else if (def.book) {
+      const sk = def.book, s = d.skills[sk];
+      if (s.l >= 10) { this.ui.toast('Skill ini sudah maksimal', ''); return; }
+      this.ui.closeSheet();
+      this.startAction(3.5, 'Membaca…', () => { if (!this.take(it.id, 1)) return; s.l++; s.x = 0; this.snd.play('level'); this.mission('read'); this.ui.toast(`Selesai membaca! ${SKILLS[sk]} naik ke level ${s.l} 📖`, 'good'); });
+    } else if (def.trap) { this.ui.closeSheet(); this.placeTrap(); }
+    else if (def.wpn || def.throwable || it.id === 'senter') this.equip(idx);
   }
   equip(idx) {
     const d = this.me.d, it = d.inv[idx]; if (!it) return;
@@ -859,7 +891,7 @@ export class Game {
     for (const [id, n] of Object.entries(r.need)) if (this.count(id) < n) return false;
     for (const [id, n] of Object.entries(r.need)) this.take(id, n);
     this.give(r.out, r.n); if (r.leaves) for (const [id, n] of Object.entries(r.leaves)) this.give(id, n);
-    this.snd.play('craft'); if (r.at === 'stove') this.xp('masak', 22); else this.xp('tukang', 6);
+    this.snd.play('craft'); if (r.at === 'stove') this.xp('masak', 22); else this.xp('tukang', 6); this.mission('craft');
     this.ui.toast(`Berhasil membuat ${ITEMS[r.out].n}`, 'good');
     return true;
   }
@@ -878,6 +910,7 @@ export class Game {
     this.snd.play('hug'); this.hearts((me.x + P.x) / 2, (me.z + P.z) / 2, 10);
     const now = Date.now();
     if (!remoteStarted && (d.cd.hugBond || 0) < now) { d.cd.hugBond = now + 60000; this.bondAdd(4, 'hug'); }
+    this.mission('hug');
     this.ui.toast('Pelukan hangat. Rasa takut berkurang ❤', 'love');
   }
   jurusCinta() {
@@ -896,6 +929,7 @@ export class Game {
     if (this.partner.kind === 'bot') { addItem(this.partner.d.inv, one.id, 1, one.dur); this.partner.d.mood = 100; }
     else this.send({ t: 'give', to: this.partner.slot, it: one, from: d.name });
     if (def.gift) this.bondAdd(def.gift, 'gift'); else if (def.eat) this.bondAdd(1.5, 'feed');
+    this.mission('gift');
     this.ui.toast(`Memberi ${def.n} ke ${this.partner.d.name}`, 'love'); this.snd.play('pickup');
   }
   emote(k) {
@@ -975,7 +1009,7 @@ export class Game {
       if (this.zNetT <= 0) {
         this.zNetT = .2; const zs = [];
         for (const z of this.zombies.values()) zs.push([z.id, ZT.indexOf(z.type), Math.round(z.x * 10), Math.round(z.z * 10), Math.round(z.yaw * 100), z.dead ? 9 : z.state === 'chase' ? 2 : 0, Math.round(z.hp)]);
-        this.send({ t: 'z', tm: Math.round(this.time), d: this.day, ts: this.timeScale, z: zs });
+        this.send({ t: 'z', tm: Math.round(this.time), d: this.day, ts: this.timeScale, z: zs, c: this.catNet(), r: this.rainTarget });
       }
       this.wsT -= dt; if (this.wsT <= 0) { this.wsT = 10; this.send({ t: 'ws', w: this.worldSave(), b: this.bond }); }
     }
@@ -996,7 +1030,7 @@ export class Game {
       }
       case 'z': {
         if (this.isHost) return;
-        this.time = m.tm; this.day = m.d; this.timeScale = m.ts || 1;
+        this.time = m.tm; this.day = m.d; this.timeScale = m.ts || 1; this.rainTarget = m.r || 0; if (m.c) this.catFromNet(m.c);
         const seen = new Set();
         for (const [id, ti, x, z, y, st, hp] of m.z) {
           seen.add(id);
@@ -1009,17 +1043,28 @@ export class Game {
         break;
       }
       case 'hit': { if (!this.isHost) return; const z = this.zombies.get(m.id); if (z) { this.applyZHit(z, m.d, m.kx, m.kz, m.s, m.sh); z.flash = .15; this.gooBurst(z.x, z.z, 4); } break; }
-      case 'zd': if (m.k === this.slot) this.me.d.kills++; break;
+      case 'zd': if (m.k === this.slot) { this.me.d.kills++; this.mission('kill'); } break;
       case 'dmg': if (m.s === this.slot) this.damagePlayer(this.me, m.a, !!m.b, null); break;
       case 'op': { const [id, open, hp, broken, bar, bhp] = m.o; const o = W.openings[id]; if (!o) return; const wasBroken = o.broken; Object.assign(o, { open: !!open, hp, broken: !!broken, barricade: bar, bhp }); W.refreshOpening(o); if (!wasBroken && o.broken) this.snd.play('glass', o.x, o.z); break; }
       case 'ct': {
         let c = W.containers[m.id];
         if (!c && m.k === 'pile') { if (m.it.length) c = W.addPile(m.x, m.z, m.it, m.id); this.ui.refreshCont(); return; }
-        if (!c) return; c.items = m.it; if (c.kind === 'pile') W.refreshPile(c); this.ui.refreshCont(); break;
+        if (!c && m.k === 'airdrop') { if (m.it.length) W.addDrop(m.x, m.z, m.it, m.id, false); this.ui.refreshCont(); return; }
+        if (!c) return; c.items = m.it; if (c.kind === 'pile') W.refreshPile(c); if (c.kind === 'airdrop') W.refreshDrop(c); this.ui.refreshCont(); break;
       }
       case 'nz': if (this.isHost) this.noises.push({ x: m.x, z: m.z, r: m.r }); if (m.r >= 15) this.ring(m.x, m.z, m.r); break;
       case 'fx': this.remoteFx(m); break;
       case 'molo': this.fireAt(m.x, m.z, false); if (this.isHost) this.noises.push({ x: m.x, z: m.z, r: 20 }); break;
+      case 'lure': this.lureAt(m.x, m.z, false); if (this.isHost) this.noises.push({ x: m.x, z: m.z, r: 24 }); break;
+      case 'trap': {
+        if (m.a === 'add') { if (!W.traps[m.id]) W.addTrap(m.x, m.z, m.hp, m.id); }
+        else { const t = W.traps[m.id]; this.snd.play('snap', m.x, m.z); this.gooBurst(m.x, m.z, 5); if (t) { t.hp = m.hp; if (t.hp <= 0) W.removeTrap(m.id); } }
+        break;
+      }
+      case 'plot': { const Pl2 = W.plots[m.id]; if (Pl2) { Pl2.crop = m.c; Pl2.t = m.tt; Pl2.wet = m.w; W.refreshPlot(Pl2, this.absNow()); } break; }
+      case 'bar': { const b = W.barrels[m.id]; if (b) b.lvl = m.l; break; }
+      case 'drop': if (!W.drops[m.id]) { const c = W.addDrop(m.x, m.z, null, m.id, true); this.announceDrop(c); } break;
+      case 'cat': if (m.a === 'adopt' && this.cat && !this.cat.adopted) { this.cat.adopted = true; this.hearts(this.cat.x, this.cat.z, 8); this.snd.play('meow', this.cat.x, this.cat.z); this.ui.toast('Mochi sekarang ikut kalian! 🐱', 'love'); } break;
       case 'hugReq': if (this.partnerNear(2.6)) this.ui.askHug(P.d.name, () => { this.send({ t: 'hugOk', s: this.slot }); this.doHug(true); }); break;
       case 'hugOk': if (this.partnerNear(3)) this.doHug(false); break;
       case 'give': if (m.to === this.slot) { addItem(this.me.d.inv, m.it.id, 1, m.it.dur); this.ui.toast(`${m.from} memberimu ${ITEMS[m.it.id].n} ❤`, 'love'); this.hearts(this.me.x, this.me.z, ITEMS[m.it.id].gift ? 12 : 4); this.snd.play('hug'); this.ui.refreshInv(); } break;
@@ -1028,7 +1073,7 @@ export class Game {
       case 'tier': if (!this.isHost) this.tierUp(m.v); break;
       case 'revive': if (m.to === this.slot && this.me.downed) this.revive(this.me, m.by); break;
       case 'wake': this.wake(); if (!this.isHost) this.ui.banner('Selamat pagi', 'Kalian bangun bersama.'); break;
-      case 'banner': if (m.d) { this.day = m.d; this.ui.banner('Hari ' + m.d, m.d % 3 === 0 ? 'Malam ini Bulan Pink. Barikade rumah!' : 'Kalian masih bersama.'); } if (m.h) this.ui.banner('Bulan Pink!', `${m.h} zombie bergerak ke arah kalian!`); break;
+      case 'banner': if (m.d) { this.day = m.d; this.missionsCheck(); this.ui.banner('Hari ' + m.d, m.d % 3 === 0 ? 'Malam ini Bulan Pink. Barikade rumah!' : 'Kalian masih bersama.'); } if (m.h) this.ui.banner('Bulan Pink!', `${m.h} zombie bergerak ke arah kalian!`); break;
       case 'ws': if (!this.isHost) {
         this.bond = m.b; this.guestWorld = m.w; if (m.w?.dormant) this.dormant = m.w.dormant;
         if (!this.gotWs && m.w?.objs) { this.gotWs = true; W.load(m.w.objs); this.time = m.w.time; this.day = m.w.day; this.stats = m.w.stats || this.stats; }
@@ -1060,13 +1105,14 @@ export class Game {
     if (m.k === 'scream') this.snd.play('scream', m.x, m.z, 1.2);
     if (m.k === 'carousel') { this.carouselT = 8; this.snd.play('carousel', this.world.park.x, this.world.park.z); }
     if (m.k === 'jurus') { this.ring(m.x, m.z, 7, 0xff9fc6); this.hearts(m.x, m.z, 18); }
+    if (m.k === 'pet' && this.cat) { this.snd.play('purr', this.cat.x, this.cat.z); this.hearts(this.cat.x, this.cat.z, 4); }
   }
 
   // ---------- simpan ----------
   worldSave() {
     const dormant = this.dormant.slice();
     for (const z of this.zombies.values()) if (!z.dead) dormant.push([z.type, +z.x.toFixed(1), +z.z.toFixed(1), z.hp < z.T.hp ? Math.round(z.hp) : null]);
-    return { v: 1, seed: this.seed, day: this.day, time: Math.round(this.time), bond: +this.bond.toFixed(2), objs: this.world.state(), dormant, zid: this.zid, stats: this.stats, sleptDay: this.sleptDay, saved: Date.now() };
+    return { v: WORLD_VER, ...this.featSave(), seed: this.seed, day: this.day, time: Math.round(this.time), bond: +this.bond.toFixed(2), objs: this.world.state(), dormant, zid: this.zid, stats: this.stats, sleptDay: this.sleptDay, saved: Date.now() };
   }
   playerSave() { const d = this.me.d; d.x = this.me.x; d.z = this.me.z; d.hp = Math.max(d.hp, this.me.downed ? 30 : d.hp); return JSON.parse(JSON.stringify(d)); }
   async save(manual) {
@@ -1107,10 +1153,12 @@ export class Game {
     const pinkMoon = this.mode === 'play' && this.day % 3 === 0 && n > .5 ? 1 : 0;
     const sky = this.skyC || (this.skyC = new THREE.Color());
     sky.copy(SKY_DAY).lerp(pinkMoon ? SKY_PINK : SKY_NIGHT, n).lerp(SKY_DUSK, dusk * .6);
+    const rn = this.mode === 'play' ? (this.rain || 0) : 0;
+    if (rn > 0) sky.lerp(SKY_RAIN, rn * (1 - n * .6) * .55);
     this.scene.background = sky; this.scene.fog.color.copy(sky);
-    this.scene.fog.near = lerp(32, 9, n); this.scene.fog.far = lerp(80, 34, n);
-    this.hemi.intensity = lerp(1.55, .72, n); this.hemi.color.set(n > .5 ? (pinkMoon ? 0xe9a6d6 : 0xb7a6ea) : 0xfff4fb);
-    this.sun.intensity = lerp(1.3, .3, n); this.sun.color.set(n > .5 ? 0x9fb6ff : 0xfff1d6);
+    this.scene.fog.near = lerp(32, 9, n) * (1 - .35 * rn); this.scene.fog.far = lerp(80, 34, n) * (1 - .25 * rn);
+    this.hemi.intensity = lerp(1.55, .72, n) * (1 - .18 * rn); this.hemi.color.set(n > .5 ? (pinkMoon ? 0xe9a6d6 : 0xb7a6ea) : 0xfff4fb);
+    this.sun.intensity = lerp(1.3, .3, n) * (1 - .5 * rn); this.sun.color.set(n > .5 ? 0x9fb6ff : 0xfff1d6);
     if (this.world.glowMat) this.world.glowMat.opacity = n * .9;
     for (const l of this.world.lamps) l.glow.visible = n > .03;
     const ps = this.players;
@@ -1212,3 +1260,5 @@ function heartTexture() {
   x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.arc(22, 24, 5, 0, 7); x.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+
+installFeatures(Game);
