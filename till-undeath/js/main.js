@@ -1,9 +1,10 @@
 // ===== Alur menu: judul → karakter → solo / ruangan online =====
-import { Sound } from './audio.js?v=20261206c';
-import { UI, portrait } from './ui.js?v=20261206c';
-import { Game, newPlayerData } from './game.js?v=20261206c';
-import { Net, getConfig, setConfig } from './net.js?v=20261206c';
-import { PLAYER_COLORS, HAIR_COLORS, ACCESSORIES } from './config.js?v=20261206c';
+import { Sound } from './audio.js?v=20261206d';
+import { UI, portrait } from './ui.js?v=20261206d';
+import { Game, newPlayerData } from './game.js?v=20261206d';
+import { Net, getConfig, setConfig } from './net.js?v=20261206d';
+import { PLAYER_COLORS, HAIR_COLORS, ACCESSORIES } from './config.js?v=20261206d';
+import { FS, initFullscreen } from './fullscreen.js?v=20261206d';
 
 const $ = (s) => document.getElementById(s);
 const snd = new Sound();
@@ -128,7 +129,8 @@ async function enterOnline({ seed, save, me, partner }) {
 ui.onQuit = async () => {
   await game.save();
   if (net) { await net.leave(); net = null; }
-  ui.hideHud(); game.menuScene(); show('s-title');
+  ui.hideHud(); game.menuScene();
+show('s-title');
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && game.mode === 'play') game.save(); });
 
@@ -152,4 +154,5 @@ $('b-sbsave').onclick = async () => {
   } catch (e) { m.style.color = '#b0306f'; m.textContent = e.message; }
 };
 
+initFullscreen(() => ui.toast('Ketuk layar sekali untuk mode layar penuh', 'love'));
 show('s-title');

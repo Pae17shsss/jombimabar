@@ -76,6 +76,8 @@ kbd{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:0 5px;
 .ib{width:46px;height:46px;border-radius:14px;background:var(--card);border:3px solid var(--ink);display:grid;place-items:center;box-shadow:var(--sh)}
 .ib svg{width:24px;height:24px}
 .ib.on{background:var(--butter)}
+#k-fs{display:none}
+.chk{display:flex;gap:10px;align-items:center;font-weight:800;font-size:14px;margin:4px 0}.chk input{width:22px;height:22px;accent-color:var(--rose)}
 .saved{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + clamp(92px,24vw,140px) + 60px);font-size:12px;font-weight:800;color:var(--cream);background:rgba(42,33,66,.7);padding:2px 8px;border-radius:8px;opacity:0;transition:opacity .4s}
 
 /* kontrol */
@@ -190,7 +192,10 @@ input[type=range]{width:100%;accent-color:var(--rose);height:34px}
   .partner .tr{height:6px;margin-top:2px}
   .minimap{right:var(--sr);top:var(--st);width:var(--mm);border-width:2.5px}
   .mbtn{right:calc(var(--sr) + var(--mm) + 8px);top:var(--st)}
-  .tool{left:auto;bottom:auto;transform:none;top:var(--st);right:calc(var(--sr) + var(--mm) + 8px + 48px);gap:6px}
+  .tool{left:auto;bottom:auto;transform:none;top:var(--st);right:calc(var(--sr) + var(--mm) + 8px + 96px);gap:6px}
+  #k-fs{display:grid}
+  body.no-fs #k-fs{display:none}
+  body.no-fs .tool{right:calc(var(--sr) + var(--mm) + 8px + 48px)}
   .ib,.tool .ib{width:42px;height:42px;border-radius:12px;border-width:2.5px}.ib svg{width:21px;height:21px}
   .clock{left:auto;transform:none;right:calc(var(--sr) + var(--mm) + 8px);top:calc(var(--st) + 50px);grid-auto-flow:column;gap:6px}
   .pill{font-size:12px;padding:2px 9px}.pill svg{width:14px;height:14px}

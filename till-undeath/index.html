@@ -5,11 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2a2142">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Till Undeath">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Till Undeath</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206c">
+<link rel="stylesheet" href="style.css?v=20261206d">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -23,6 +29,8 @@
   <symbol id="i-bag" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="13" rx="4" fill="#f7b2c9" stroke="#2f2440" stroke-width="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2" fill="none" stroke="#2f2440" stroke-width="2"/><rect x="9" y="13" width="6" height="4" rx="1" fill="#fff6ec" stroke="#2f2440" stroke-width="1.5"/></symbol>
   <symbol id="i-craft" viewBox="0 0 24 24"><path fill="#b7e4cf" stroke="#2f2440" stroke-width="2" d="M14 4l6 6-3 3-6-6z"/><path stroke="#2f2440" stroke-width="3" stroke-linecap="round" d="M12 9 4 17"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path fill="#fff6ec" stroke="#2f2440" stroke-width="2" d="M4 5h16v11H10l-5 4v-4H4z"/><path fill="#e98aa9" d="M12 14s-3.5-2.2-3.5-4.5A1.8 1.8 0 0 1 12 8.5a1.8 1.8 0 0 1 3.5 1C15.5 11.8 12 14 12 14z"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path fill="none" stroke="#2f2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-unfull" viewBox="0 0 24 24"><path fill="none" stroke="#2f2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
   <symbol id="i-light" viewBox="0 0 24 24"><path fill="#fbe6a2" stroke="#2f2440" stroke-width="2" d="M7 3h10l-2 7H9z"/><rect x="9" y="10" width="6" height="11" rx="2" fill="#a996d1" stroke="#2f2440" stroke-width="2"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path stroke="#2f2440" stroke-width="3" stroke-linecap="round" d="M5 7h14M5 12h14M5 17h14"/></symbol>
   <symbol id="i-run" viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="2.2" fill="#2f2440"/><path fill="none" stroke="#2f2440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 21l3-6 3 2v4M6 12l3-4h5l3 4M12 8l-1 7"/></symbol>
@@ -144,7 +152,7 @@
     <div class="pill bond"><svg><use href="#i-hug"/></svg><span id="h-bond">Baru Kenal</span></div>
   </div>
   <div class="minimap"><canvas id="mm" width="200" height="200"></canvas></div>
-  <div class="mbtn"><button class="ib pe" id="k-menu" aria-label="Menu"><svg><use href="#i-menu"/></svg></button></div>
+  <div class="mbtn"><button class="ib pe" id="k-fs" aria-label="Layar penuh"><svg><use href="#i-full"/></svg></button><button class="ib pe" id="k-menu" aria-label="Menu"><svg><use href="#i-menu"/></svg></button></div>
   <div class="saved" id="h-saved">Tersimpan</div>
 
   <div id="joy" class="pe"><div class="stick" id="stick"><i></i></div></div>
@@ -173,6 +181,6 @@
 <div id="ask" class="hidden"></div>
 <div id="sheet-root"></div>
 
-<script type="module" src="js/main.js?v=20261206c"></script>
+<script type="module" src="js/main.js?v=20261206d"></script>
 </body>
 </html>

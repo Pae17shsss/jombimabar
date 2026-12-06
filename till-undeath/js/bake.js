@@ -1,7 +1,7 @@
 // ===== Penggabung mesh: ribuan bagian kecil → sedikit draw call =====
 // Mesh toon/basic polos digabung dengan warna per-vertex. Mesh bertekstur / transparan dibiarkan.
 import * as THREE from './lib/three.module.min.js';
-import { gradientMap } from './models.js?v=20261206c';
+import { gradientMap } from './models.js?v=20261206d';
 
 const shared = new Map();
 function sharedMat(kind) {

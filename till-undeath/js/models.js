@@ -1,6 +1,6 @@
 // ===== Model 3D kartun prosedural (tanpa aset eksternal) =====
 import * as THREE from './lib/three.module.min.js';
-import { PAL } from './config.js?v=20261206c';
+import { PAL } from './config.js?v=20261206d';
 
 let gradTex;
 export function gradientMap() {

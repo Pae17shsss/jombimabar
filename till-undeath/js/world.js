@@ -1,8 +1,8 @@
 // ===== Dunia: Kota Lembayung (grid, bangunan, collision, flow field) =====
 import * as THREE from './lib/three.module.min.js';
-import { PAL, CONTAINERS, LOOT, ITEMS } from './config.js?v=20261206c';
-import * as Mdl from './models.js?v=20261206c';
-import { bakeFlat, bakeWorld } from './bake.js?v=20261206c';
+import { PAL, CONTAINERS, LOOT, ITEMS } from './config.js?v=20261206d';
+import * as Mdl from './models.js?v=20261206d';
+import { bakeFlat, bakeWorld } from './bake.js?v=20261206d';
 
 export const CS = .5, G = 160, WM = G * CS; // 80 m x 80 m
 export const C = { EMPTY: 0, WALL: 1, SOLID: 2, OBJ: 3 };

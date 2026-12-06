@@ -1,9 +1,10 @@
 // ===== UI: HUD, kontrol sentuh/keyboard, tas, racik, ikon item =====
+import { FS } from './fullscreen.js?v=20261206d';
 import * as THREE from './lib/three.module.min.js';
-import { ITEMS, RECIPES, BOND_TIERS, SKILLS } from './config.js?v=20261206c';
-import { makeItem, makeHuman } from './models.js?v=20261206c';
-import { bondTier } from './game.js?v=20261206c';
-import { WM } from './world.js?v=20261206c';
+import { ITEMS, RECIPES, BOND_TIERS, SKILLS } from './config.js?v=20261206d';
+import { makeItem, makeHuman } from './models.js?v=20261206d';
+import { bondTier } from './game.js?v=20261206d';
+import { WM } from './world.js?v=20261206d';
 
 const $ = (s) => document.getElementById(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -90,6 +91,9 @@ export class UI {
     $('k-emote').onclick = () => this.openEmote();
     $('k-light').onclick = () => this.toggleLight();
     $('k-menu').onclick = () => this.openPause();
+    $('k-fs').onclick = () => { this.snd.play('ui'); FS.userExited = false; FS.toggle(); };
+    const fsIcon = () => { $('k-fs').querySelector('use').setAttribute('href', FS.on ? '#i-unfull' : '#i-full'); $('k-fs').setAttribute('aria-label', FS.on ? 'Keluar layar penuh' : 'Layar penuh'); };
+    FS.onChange(() => { fsIcon(); if (this.sheet?.kind === 'pause') this.fsRow?.(); });
     // mouse (desktop)
     const cv = $('c');
     cv.addEventListener('mousedown', e => { if (!this.g || this.g.mode !== 'play' || this.touch || e.button !== 0) return; this.snd.init(); inp().atk = true; inp().atkTap = true; inp().aim = { x: e.clientX, y: e.clientY }; });
@@ -346,6 +350,7 @@ export class UI {
     if (g.solo) g.paused = true;
     body.innerHTML = `<div class="menu" style="width:100%">
       <button class="btn mint" id="p-res">Lanjutkan</button>
+      <div id="p-fsbox"></div>
       <button class="btn lav" id="p-save">Simpan sekarang</button>
       <div class="range"><span>Musik</span><input type="range" id="p-mu" min="0" max="1" step=".05" value="${this.snd.vol.music}"></div>
       <div class="range"><span>Efek</span><input type="range" id="p-sf" min="0" max="1" step=".05" value="${this.snd.vol.sfx}"></div>
@@ -358,5 +363,17 @@ export class UI {
     body.querySelector('#p-sf').oninput = e => { this.snd.vol.sfx = +e.target.value; this.snd.applyVol(); };
     body.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { g.setQuality(b.dataset.q); body.querySelectorAll('[data-q]').forEach(x => x.classList.toggle('on', x === b)); });
     body.querySelector('#p-quit').onclick = () => this.onQuit?.();
+    const box = body.querySelector('#p-fsbox');
+    this.fsRow = () => {
+      if (!box.isConnected) return;
+      if (FS.standalone) { box.innerHTML = '<p class="note">Dibuka dari layar utama — sudah tampil penuh.</p>'; return; }
+      if (!FS.supported) { box.innerHTML = '<p class="note">Browser ini belum mendukung layar penuh. Di iPhone: tombol Bagikan → <b>Tambah ke Layar Utama</b>, lalu buka game dari ikonnya.</p>'; return; }
+      box.innerHTML = `<div class="tabs"><button id="p-fs" class="${FS.on ? 'on' : ''}">${FS.on ? 'Keluar layar penuh' : 'Layar penuh'}</button><button id="p-lock" class="${FS.lockPref ? 'on' : ''}">Kunci landscape</button></div>
+        <label class="chk"><input type="checkbox" id="p-auto" ${FS.auto ? 'checked' : ''}> Otomatis layar penuh saat HP dimiringkan</label>`;
+      box.querySelector('#p-fs').onclick = async () => { FS.userExited = false; await FS.toggle(); this.fsRow(); };
+      box.querySelector('#p-lock').onclick = async () => { const ok = await FS.setLock(!FS.lockPref); if (FS.lockPref && !ok) this.toast('HP ini tidak mengizinkan kunci layar — matikan rotasi otomatis di HP saja.', 'bad'); this.fsRow(); };
+      box.querySelector('#p-auto').onchange = e => FS.setAuto(e.target.checked);
+    };
+    this.fsRow();
   }
 }

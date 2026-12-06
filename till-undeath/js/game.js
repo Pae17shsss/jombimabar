@@ -1,9 +1,9 @@
 // ===== Inti game: entitas, AI zombie, combat, kebutuhan, couple, sinkronisasi =====
 import * as THREE from './lib/three.module.min.js';
-import { ITEMS, RECIPES, ZTYPES, BOND_TIERS, SKILLS, GAME, CONTAINERS } from './config.js?v=20261206c';
-import { World, CS, G, WM, C, rng, addItem } from './world.js?v=20261206c';
-import * as Mdl from './models.js?v=20261206c';
-import { bakeNode, disposeBaked } from './bake.js?v=20261206c';
+import { ITEMS, RECIPES, ZTYPES, BOND_TIERS, SKILLS, GAME, CONTAINERS } from './config.js?v=20261206d';
+import { World, CS, G, WM, C, rng, addItem } from './world.js?v=20261206d';
+import * as Mdl from './models.js?v=20261206d';
+import { bakeNode, disposeBaked } from './bake.js?v=20261206d';
 
 const ZT = Object.keys(ZTYPES);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
