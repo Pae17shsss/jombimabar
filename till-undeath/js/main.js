@@ -2,7 +2,7 @@
 import { Sound } from './audio.js';
 import { UI, portrait } from './ui.js';
 import { Game, newPlayerData } from './game.js';
-import { Net, getConfig, setConfig } from './net.js';
+import { Net, getConfig, setConfig } from './net.js?v=20261206b';
 import { PLAYER_COLORS, HAIR_COLORS, ACCESSORIES } from './config.js';
 
 const $ = (s) => document.getElementById(s);

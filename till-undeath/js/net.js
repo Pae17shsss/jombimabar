@@ -1,21 +1,22 @@
 // ===== Supabase: simpan progres + realtime co-op =====
-import { SUPABASE_URL, SUPABASE_KEY } from './supabase-config.js';
+import { SUPABASE_URL, SUPABASE_KEY } from './supabase-config.js?v=20261206b';
 
 let loaded = null;
 function loadLib() {
   if (window.supabase) return Promise.resolve();
   if (loaded) return loaded;
   loaded = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = new URL('./lib/supabase.umd.js', import.meta.url).href;
+    const s = document.createElement('script'); s.src = new URL('./lib/supabase.umd.js?v=20261206b', import.meta.url).href;
     s.onload = res; s.onerror = () => rej(new Error('Gagal memuat library Supabase')); document.head.appendChild(s);
   });
   return loaded;
 }
 
 export function getConfig() {
+  const valid = (u, k) => !!(u && k && /^https:\/\/[^ ]+\.supabase\.co\/?$/.test(u.trim()) && k.trim().length > 30);
   let url = SUPABASE_URL, key = SUPABASE_KEY;
-  try { const c = JSON.parse(localStorage.getItem('tu_sb') || 'null'); if (c && c.url && c.key) { url = c.url; key = c.key; } } catch (e) {}
-  return { url, key, ok: !!(url && key && url.startsWith('https://')) };
+  try { const c = JSON.parse(localStorage.getItem('tu_sb') || 'null'); if (c && valid(c.url, c.key)) { url = c.url.trim().replace(/\/$/, ''); key = c.key.trim(); } else if (c) localStorage.removeItem('tu_sb'); } catch (e) {}
+  return { url, key, ok: valid(url, key) };
 }
 export function setConfig(url, key) { try { localStorage.setItem('tu_sb', JSON.stringify({ url: url.trim(), key: key.trim() })); } catch (e) {} }
 
