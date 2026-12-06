@@ -1,10 +1,10 @@
 // ===== UI: HUD, kontrol sentuh/keyboard, tas, racik, ikon item =====
-import { FS } from './fullscreen.js?v=20261206d';
+import { FS } from './fullscreen.js?v=20261206e';
 import * as THREE from './lib/three.module.min.js';
-import { ITEMS, RECIPES, BOND_TIERS, SKILLS } from './config.js?v=20261206d';
-import { makeItem, makeHuman } from './models.js?v=20261206d';
-import { bondTier } from './game.js?v=20261206d';
-import { WM } from './world.js?v=20261206d';
+import { ITEMS, RECIPES, BOND_TIERS, SKILLS } from './config.js?v=20261206e';
+import { makeItem, makeHuman } from './models.js?v=20261206e';
+import { bondTier } from './game.js?v=20261206e';
+import { WM } from './world.js?v=20261206e';
 
 const $ = (s) => document.getElementById(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,7 +55,7 @@ export class UI {
     this.bindControls();
   }
   onStart(g) {
-    this.g = g; $('hud').classList.remove('hidden');
+    this.g = g; $('hud').classList.remove('hidden'); this.joy = null; requestAnimationFrame(() => this.joyRest?.());
     this.mm = $('mm').getContext('2d');
     $('k-run').classList.toggle('on', false); $('k-sneak').classList.toggle('on', false);
     this.closeSheet();
@@ -65,19 +65,50 @@ export class UI {
   // ---------- kontrol ----------
   bindControls() {
     const inp = () => this.g?.input;
-    // joystick dinamis
+    // joystick dinamis: muncul tepat di bawah jari, ikut bergeser kalau jari terlalu jauh
     const jz = $('joy'), st = $('stick'), knob = st.querySelector('i');
-    jz.addEventListener('pointerdown', e => { if (!this.g) return; this.snd.init(); this.joy = { id: e.pointerId, x: e.clientX, y: e.clientY }; jz.setPointerCapture(e.pointerId); st.style.display = 'block'; st.style.left = e.clientX + 'px'; st.style.top = e.clientY + 'px'; knob.style.transform = 'translate(-50%,-50%)'; });
-    jz.addEventListener('pointermove', e => {
-      if (!this.joy || e.pointerId !== this.joy.id || !inp()) return;
-      let dx = e.clientX - this.joy.x, dy = e.clientY - this.joy.y; const d = Math.hypot(dx, dy), m = 50;
-      if (d > m) { dx *= m / d; dy *= m / d; }
-      knob.style.transform = `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
-      inp().jx = dx / m; inp().jy = -dy / m;
-      inp().run = this.runToggle || d > m * 1.6;
+    const R = 50, FOLLOW = 88, DEAD = 5;
+    const place = (x, y) => { st.style.left = x + 'px'; st.style.top = y + 'px'; };
+    const clampC = (x, y) => {
+      const m = 64, w = innerWidth, h = innerHeight;
+      return [Math.min(Math.max(x, m), w - m), Math.min(Math.max(y, m), h - m)];
+    };
+    const rest = () => { // posisi bayangan saat tidak disentuh
+      if (this.joy) return;
+      const r = jz.getBoundingClientRect(); if (!r.width) return;
+      const [x, y] = clampC(r.left + Math.max(84, Math.min(110, r.width * .25)), r.bottom - Math.max(84, Math.min(110, r.height * .3)));
+      place(x, y); knob.style.transform = 'translate(-50%,-50%)'; st.classList.add('idle');
+    };
+    this.joyRest = rest;
+    const release = () => { this.joy = null; if (inp()) { inp().jx = 0; inp().jy = 0; inp().run = this.runToggle; } rest(); };
+    jz.addEventListener('pointerdown', e => {
+      if (!this.g || this.joy) return; e.preventDefault(); this.snd.init();
+      const [x, y] = clampC(e.clientX, e.clientY);
+      this.joy = { id: e.pointerId, x, y };
+      try { jz.setPointerCapture(e.pointerId); } catch (er) {}
+      st.classList.remove('idle'); place(x, y); knob.style.transform = 'translate(-50%,-50%)';
+      this.joyMove(e.clientX, e.clientY);
     });
-    const end = e => { if (!this.joy || e.pointerId !== this.joy.id) return; this.joy = null; st.style.display = 'none'; if (inp()) { inp().jx = 0; inp().jy = 0; inp().run = this.runToggle; } };
-    jz.addEventListener('pointerup', end); jz.addEventListener('pointercancel', end);
+    this.joyMove = (cx, cy) => {
+      const J = this.joy; if (!J || !inp()) return;
+      let dx = cx - J.x, dy = cy - J.y, d = Math.hypot(dx, dy);
+      if (d > FOLLOW) { // dasar joystick ikut jari
+        const k = (d - FOLLOW) / d; J.x += dx * k; J.y += dy * k; [J.x, J.y] = clampC(J.x, J.y); place(J.x, J.y);
+        dx = cx - J.x; dy = cy - J.y; d = Math.hypot(dx, dy);
+      }
+      const kd = Math.min(d, R), ux = d ? dx / d : 0, uy = d ? dy / d : 0;
+      knob.style.transform = `translate(calc(-50% + ${ux * kd}px),calc(-50% + ${uy * kd}px))`;
+      const mag = d < DEAD ? 0 : Math.min(1, (d - DEAD) / (R - DEAD));
+      inp().jx = ux * mag; inp().jy = -uy * mag;
+      inp().run = this.runToggle || d > R * 1.6;
+    };
+    jz.addEventListener('pointermove', e => { if (this.joy && e.pointerId === this.joy.id) this.joyMove(e.clientX, e.clientY); });
+    const end = e => { if (!this.joy || e.pointerId !== this.joy.id) return; release(); };
+    jz.addEventListener('pointerup', end); jz.addEventListener('pointercancel', end); jz.addEventListener('lostpointercapture', end);
+    // jangan sampai karakter "jalan sendiri" kalau layar diputar / aplikasi ditinggal
+    const reset = () => { if (this.joy) release(); else rest(); };
+    addEventListener('resize', () => requestAnimationFrame(reset)); addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', reset); document.addEventListener('fullscreenchange', () => requestAnimationFrame(reset));
     // tombol serang
     const atk = $('k-atk');
     atk.addEventListener('pointerdown', e => { e.preventDefault(); this.snd.init(); if (inp()) { inp().atk = true; inp().atkTap = true; } });
