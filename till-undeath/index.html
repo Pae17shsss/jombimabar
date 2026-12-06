@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a2142">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Till Undeath</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-hp" viewBox="0 0 24 24"><path fill="#e98aa9" stroke="#2f2440" stroke-width="2" d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path fill="#fbe6a2" stroke="#2f2440" stroke-width="2" d="M5 12a7 7 0 0 1 14 0v1H5z"/><path fill="#f3c48b" stroke="#2f2440" stroke-width="2" d="M4 13h16l-2 6H6z"/></symbol>
+  <symbol id="i-water" viewBox="0 0 24 24"><path fill="#a8d2f0" stroke="#2f2440" stroke-width="2" d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></symbol>
+  <symbol id="i-energy" viewBox="0 0 24 24"><path fill="#fbe6a2" stroke="#2f2440" stroke-width="2" stroke-linejoin="round" d="M13 2 5 14h6l-1 8 8-12h-6z"/></symbol>
+  <symbol id="i-mood" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#c8b6e8" stroke="#2f2440" stroke-width="2"/><circle cx="9" cy="10" r="1.3" fill="#2f2440"/><circle cx="15" cy="10" r="1.3" fill="#2f2440"/><path d="M8.5 14.5q3.5 3 7 0" fill="none" stroke="#2f2440" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#fbe6a2" stroke="#2f2440" stroke-width="2"/><path stroke="#2f2440" stroke-width="2" stroke-linecap="round" d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="#c8b6e8" stroke="#2f2440" stroke-width="2" d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="13" rx="4" fill="#f7b2c9" stroke="#2f2440" stroke-width="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2" fill="none" stroke="#2f2440" stroke-width="2"/><rect x="9" y="13" width="6" height="4" rx="1" fill="#fff6ec" stroke="#2f2440" stroke-width="1.5"/></symbol>
+  <symbol id="i-craft" viewBox="0 0 24 24"><path fill="#b7e4cf" stroke="#2f2440" stroke-width="2" d="M14 4l6 6-3 3-6-6z"/><path stroke="#2f2440" stroke-width="3" stroke-linecap="round" d="M12 9 4 17"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path fill="#fff6ec" stroke="#2f2440" stroke-width="2" d="M4 5h16v11H10l-5 4v-4H4z"/><path fill="#e98aa9" d="M12 14s-3.5-2.2-3.5-4.5A1.8 1.8 0 0 1 12 8.5a1.8 1.8 0 0 1 3.5 1C15.5 11.8 12 14 12 14z"/></symbol>
+  <symbol id="i-light" viewBox="0 0 24 24"><path fill="#fbe6a2" stroke="#2f2440" stroke-width="2" d="M7 3h10l-2 7H9z"/><rect x="9" y="10" width="6" height="11" rx="2" fill="#a996d1" stroke="#2f2440" stroke-width="2"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path stroke="#2f2440" stroke-width="3" stroke-linecap="round" d="M5 7h14M5 12h14M5 17h14"/></symbol>
+  <symbol id="i-run" viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="2.2" fill="#2f2440"/><path fill="none" stroke="#2f2440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 21l3-6 3 2v4M6 12l3-4h5l3 4M12 8l-1 7"/></symbol>
+  <symbol id="i-sneak" viewBox="0 0 24 24"><path fill="#fff6ec" stroke="#2f2440" stroke-width="2" d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="#2f2440"/><path stroke="#2f2440" stroke-width="2" d="M4 20 20 4"/></symbol>
+  <symbol id="i-hug" viewBox="0 0 24 24"><path fill="#f7b2c9" stroke="#2f2440" stroke-width="1.8" d="M9 18s-6-3.8-6-8a3.3 3.3 0 0 1 6-2 3.3 3.3 0 0 1 6 2c0 4.2-6 8-6 8z"/><path fill="#e98aa9" stroke="#2f2440" stroke-width="1.8" d="M16 21s-4-2.6-4-5.4a2.2 2.2 0 0 1 4-1.3 2.2 2.2 0 0 1 4 1.3C20 18.4 16 21 16 21z"/></symbol>
+  <symbol id="i-fist" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="4" fill="#ffe1cf" stroke="#2f2440" stroke-width="2"/><path stroke="#2f2440" stroke-width="2" d="M9 8v4M13 8v4M5 13h4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="#fbe6a2" stroke="#2f2440" stroke-width="2" stroke-linejoin="round" d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></symbol>
+</svg>
+
+<canvas id="c"></canvas>
+<div id="floats"></div>
+<div id="parrow"><i></i><b></b></div>
+<div id="hurt"></div>
+
+<!-- ===== JUDUL ===== -->
+<section class="screen" id="s-title">
+  <div style="display:grid;justify-items:center;width:100%">
+    <div class="logo">
+      <div class="h">Till <span>Undeath</span></div>
+      <svg class="drip" viewBox="0 0 220 26" aria-hidden="true"><path fill="#b0306f" d="M0 0h220v6c-10 0-12 14-18 14s-6-10-14-10-6 16-14 16-8-14-16-14-10 8-18 8-6-8-14-8-8 12-16 12-8-12-16-12-6 6-14 6S82 8 74 8 64 22 56 22 48 8 40 8 30 14 22 14 10 6 0 6z"/></svg>
+      <p>Bertahan hidup berdua di Kota Lembayung</p>
+    </div>
+    <div class="menu">
+      <button class="btn" id="b-online"><svg><use href="#i-hug"/></svg>Main Berdua (Online)</button>
+      <button class="btn mint" id="b-solo"><svg><use href="#i-star"/></svg>Main Sendiri + Buby AI</button>
+      <button class="btn butter hidden" id="b-cont">Lanjutkan Mode Sendiri</button>
+      <div class="row"><button class="btn lav sm" id="b-help">Cara Main</button><button class="btn ghost sm" id="b-set">Pengaturan</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== KARAKTER ===== -->
+<section class="screen hidden" id="s-create">
+  <button class="back" data-back="s-title">‹ Kembali</button>
+  <div class="panel">
+    <div class="h" style="font-size:30px">Siapa kamu?</div>
+    <div class="preview" style="margin-top:10px"><img id="pv" alt="Pratinjau karakter"><div style="flex:1">
+      <div class="lbl" style="margin-top:0">Nama kamu</div><input class="field" id="f-name" maxlength="14" placeholder="mis. Diki">
+      <div id="botname-wrap"><div class="lbl">Nama pasangan AI</div><input class="field" id="f-bot" maxlength="14" value="Buby"></div>
+    </div></div>
+    <div class="lbl">Warna hoodie</div><div class="swatches" id="f-color"></div>
+    <div class="lbl">Warna rambut</div><div class="swatches" id="f-hair"></div>
+    <div class="lbl">Aksesori</div><div class="row" id="f-acc" style="gap:6px"></div>
+    <button class="btn" id="b-go" style="width:100%;margin-top:16px">Lanjut</button>
+  </div>
+</section>
+
+<!-- ===== ONLINE ===== -->
+<section class="screen hidden" id="s-online">
+  <button class="back" data-back="s-create">‹ Kembali</button>
+  <div class="panel">
+    <div class="h" style="font-size:30px">Ruangan Berdua</div>
+    <p class="note" style="margin-top:4px">Satu orang membuat ruangan, pasangannya gabung pakai kode &amp; sandi yang sama. Progres tersimpan di Supabase, jadi bisa dilanjutkan dari HP mana pun.</p>
+    <div class="tabs" style="margin-top:12px"><button class="on" data-tab="mk">Buat baru</button><button data-tab="jn">Gabung / Lanjut</button></div>
+    <div id="t-mk">
+      <div class="lbl">Kode ruangan</div><input class="field" id="o-code1" maxlength="20" style="text-transform:uppercase">
+      <div class="lbl">Kata sandi rahasia berdua</div><input class="field" id="o-pass1" type="password" maxlength="40" placeholder="minimal 4 karakter">
+      <button class="btn" id="b-mk" style="width:100%;margin-top:14px">Buat &amp; Masuk sebagai Pemain 1</button>
+    </div>
+    <div id="t-jn" class="hidden">
+      <div class="lbl">Kode ruangan</div><input class="field" id="o-code2" maxlength="20" style="text-transform:uppercase">
+      <div class="lbl">Kata sandi</div><input class="field" id="o-pass2" type="password" maxlength="40">
+      <div class="lbl">Aku adalah…</div>
+      <div class="tabs" id="o-slot"><button data-slot="p1">Pemain 1 (pembuat)</button><button class="on" data-slot="p2">Pemain 2</button></div>
+      <button class="btn mint" id="b-jn" style="width:100%;margin-top:14px">Masuk ke Kota</button>
+    </div>
+    <div class="err" id="o-err"></div>
+  </div>
+</section>
+
+<!-- ===== PENGATURAN ===== -->
+<section class="screen hidden" id="s-set">
+  <button class="back" data-back="s-title">‹ Kembali</button>
+  <div class="panel">
+    <div class="h" style="font-size:30px">Pengaturan</div>
+    <div class="lbl">Supabase Project URL</div><input class="field" id="sb-url" placeholder="https://xxxx.supabase.co" autocomplete="off">
+    <div class="lbl">Supabase publishable / anon key</div><input class="field" id="sb-key" placeholder="sb_publishable_… atau eyJ…" autocomplete="off">
+    <p class="note">Jalankan <b>supabase/schema.sql</b> sekali di SQL Editor proyekmu. Kunci publik aman di sini karena data dijaga fungsi berpassword.</p>
+    <button class="btn mint sm" id="b-sbsave" style="width:100%;margin-top:10px">Simpan koneksi</button>
+    <div class="lbl">Suara</div>
+    <div class="range"><span>Musik</span><input type="range" id="v-music" min="0" max="1" step=".05"></div>
+    <div class="range"><span>Efek</span><input type="range" id="v-sfx" min="0" max="1" step=".05"></div>
+    <div class="lbl">Grafis</div>
+    <div class="tabs" id="q-tabs"><button data-q="low">Hemat baterai</button><button data-q="high">Bagus</button></div>
+    <div class="err" id="set-msg" style="color:#2f7a5a"></div>
+  </div>
+</section>
+
+<!-- ===== CARA MAIN ===== -->
+<section class="screen hidden" id="s-help">
+  <button class="back" data-back="s-title">‹ Kembali</button>
+  <div class="panel help">
+    <div class="h" style="font-size:30px">Cara Bertahan</div>
+    <h3 class="h">Tujuan</h3><p>Bertahan selama mungkin berdua. Setiap hari zombie bertambah, dan tiap 3 hari datang <b>Bulan Pink</b> — gerombolan besar menyerbu malam itu.</p>
+    <h3 class="h">Kebutuhan</h3><ul><li>Darah, Kenyang, Minum, Energi, dan Mood turun pelan-pelan.</li><li>Tergigit bisa <b>infeksi</b>: cari Serum Lembayung di apotek.</li><li>Berdarah? Pakai perban (racik dari 2 kain).</li></ul>
+    <h3 class="h">Gaya Zomboid</h3><ul><li>Geledah kulkas, lemari, rak, mobil. Semua barang ada beratnya.</li><li>Barikade jendela &amp; pintu: butuh palu + papan + 2 paku. Zombie akan menggedor!</li><li>Suara menarik zombie: lari, tembakan, palu, komidi putar.</li><li>Mengendap (sneak) membuatmu sulit terlihat. Malam hari pandangan zombie menurun — kecuali kamu menyalakan senter.</li></ul>
+    <h3 class="h">Berdua</h3><ul><li><b>Peluk</b> saat dekat: memulihkan mood &amp; darah, menaikkan Ikatan.</li><li>Beri hadiah (bunga, gelang couple), suapin makanan, tidur bareng.</li><li>Kalau satu pingsan, yang lain bisa <b>menolong</b>.</li><li>Ikatan tinggi membuka perk, sampai <b>Jurus Cinta</b>.</li></ul>
+    <h3 class="h">Kontrol</h3><p>HP: joystick kiri, tombol kanan. Komputer: <kbd>WASD</kbd> gerak, <kbd>Shift</kbd> lari, <kbd>C</kbd> mengendap, klik/<kbd>Spasi</kbd> serang, <kbd>E</kbd> interaksi, <kbd>Tab</kbd>/<kbd>I</kbd> tas, <kbd>B</kbd> racik, <kbd>H</kbd> peluk, <kbd>F</kbd> senter, <kbd>Q</kbd> emote, roda mouse zoom.</p>
+  </div>
+</section>
+
+<!-- ===== HUD ===== -->
+<div id="hud" class="hidden">
+  <div class="stat">
+    <div class="nm"><span id="h-name">Kamu</span><span id="h-wt" style="font-size:12px;opacity:.7"></span></div>
+    <div class="bars">
+      <div class="bar"><svg><use href="#i-hp"/></svg><div class="tr"><div class="fi" id="b-hp" style="background:#e98aa9"></div></div></div>
+      <div class="bar"><svg><use href="#i-food"/></svg><div class="tr"><div class="fi" id="b-food" style="background:#f3c48b"></div></div></div>
+      <div class="bar"><svg><use href="#i-water"/></svg><div class="tr"><div class="fi" id="b-water" style="background:#8cc4f0"></div></div></div>
+      <div class="bar"><svg><use href="#i-energy"/></svg><div class="tr"><div class="fi" id="b-energy" style="background:#f7d877"></div></div></div>
+      <div class="bar"><svg><use href="#i-mood"/></svg><div class="tr"><div class="fi" id="b-mood" style="background:#b9a3ea"></div></div></div>
+      <div class="tr" style="height:5px;border-radius:5px;background:#e7dcef;overflow:hidden"><div class="fi" id="b-sta" style="height:100%;background:#8fd9bb"></div></div>
+    </div>
+    <div class="badges" id="h-badges"></div>
+  </div>
+  <div class="partner" id="h-partner"></div>
+  <div class="clock">
+    <div class="pill"><svg id="h-sky"><use href="#i-sun"/></svg><span id="h-time">Hari 1 · 08:00</span></div>
+    <div class="pill bond"><svg><use href="#i-hug"/></svg><span id="h-bond">Baru Kenal</span></div>
+  </div>
+  <div class="minimap"><canvas id="mm" width="200" height="200"></canvas></div>
+  <div class="mbtn"><button class="ib pe" id="k-menu" aria-label="Menu"><svg><use href="#i-menu"/></svg></button></div>
+  <div class="saved" id="h-saved">Tersimpan</div>
+
+  <div id="joy" class="pe"><div class="stick" id="stick"><i></i></div></div>
+  <div class="prog hidden" id="prog"><span id="prog-l"></span><div class="tr"><div class="fi" id="prog-f"></div></div></div>
+  <div class="acts">
+    <div class="inter" id="inter"></div>
+    <div class="side">
+      <button class="small pe love hidden" id="k-jurus" aria-label="Jurus Cinta"><svg><use href="#i-star"/></svg></button>
+      <button class="small pe love" id="k-hug" aria-label="Peluk"><svg><use href="#i-hug"/></svg></button>
+      <button class="small pe" id="k-sneak" aria-label="Mengendap"><svg><use href="#i-sneak"/></svg></button>
+      <button class="small pe" id="k-run" aria-label="Lari"><svg><use href="#i-run"/></svg></button>
+    </div>
+    <button class="atk pe" id="k-atk" aria-label="Serang"><svg><use href="#i-fist"/></svg></button>
+  </div>
+  <div class="tool">
+    <button class="ib pe" id="k-bag" aria-label="Tas"><svg><use href="#i-bag"/></svg></button>
+    <button class="ib pe" id="k-craft" aria-label="Racik"><svg><use href="#i-craft"/></svg></button>
+    <button class="ib pe" id="k-emote" aria-label="Emote"><svg><use href="#i-chat"/></svg></button>
+    <button class="ib pe" id="k-light" aria-label="Senter"><svg><use href="#i-light"/></svg></button>
+  </div>
+  <div class="keys">WASD gerak · Shift lari · C mengendap · Klik serang · E interaksi · Tab tas · B racik · H peluk · Q emote · F senter</div>
+</div>
+<div id="toasts"></div>
+<div id="banner"><div class="h" id="bn-t"></div><p id="bn-s"></p></div>
+<div id="down" class="hidden"><div><div class="h">Pingsan…</div><p id="down-t" style="font-weight:800"></p></div></div>
+<div id="ask" class="hidden"></div>
+<div id="sheet-root"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
