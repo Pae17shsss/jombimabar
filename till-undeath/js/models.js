@@ -1,6 +1,6 @@
 // ===== Model 3D kartun prosedural (tanpa aset eksternal) =====
 import * as THREE from './lib/three.module.min.js';
-import { PAL } from './config.js?v=20261206e';
+import { PAL } from './config.js?v=20261206f';
 
 let gradTex;
 export function gradientMap() {
@@ -81,7 +81,8 @@ export function makeHuman(look) {
   M(G.sph(.12), hairMat, 0, .2, -.22, head);
   for (const s of [-1, 1]) {
     const e = M(G.sph(.05), basic(PAL.ink), s * .11, .25, .275, head); e.scale.set(1, 1.25, .6);
-    M(G.sph(.017), basic(0xffffff), s * .11 + .015, .275, .3, head);
+    const hl = M(G.sph(.017), basic(0xffffff), s * .11 + .015, .275, .3, head);
+    (p.eyes = p.eyes || []).push(e, hl);
     const b = M(G.sph(.05), basic(0xff9fbf, { transparent: true, opacity: .6 }), s * .19, .17, .25, head); b.scale.set(1, .55, .3);
   }
   p.mouth = M(G.sph(.03), basic(0x8b3a5c), 0, .14, .3, head); p.mouth.scale.set(1.3, .6, .5);
@@ -167,6 +168,20 @@ export function makeZombie(type, rnd = Math.random) {
   if (type === 'fatty') g.scale.setScalar(1.15);
   if (type === 'runner') g.scale.set(.95, 1.08, .95);
   g.userData.parts = p;
+  return g;
+}
+
+// ---------- selimut tidur berdua ----------
+export function makeBlanket(w, len) {
+  const g = new THREE.Group();
+  const top = outline(M(G.box(w, .36, len), toon(0xf6c9da), 0, 0, 0, g), 1.02);
+  M(G.box(w + .02, .1, .2), toon(0xfff6fb), 0, .15, -len / 2 + .1, g); // lipatan di dada
+  for (const [x, z] of [[-.35, .1], [.3, .35], [-.1, .55], [.38, -.15]]) { // motif hati kecil
+    const h = new THREE.Group(); h.position.set(x * w, .185, z * len * .9); g.add(h);
+    M(G.sph(.05), toon(0xe98aa9), -.035, 0, 0, h).scale.set(1, .3, 1); M(G.sph(.05), toon(0xe98aa9), .035, 0, 0, h).scale.set(1, .3, 1);
+    const c = M(G.cone(.07, .09, 4), toon(0xe98aa9), 0, 0, .05, h); c.rotation.x = Math.PI / 2; c.scale.y = .3;
+  }
+  top.scale.y = 1;
   return g;
 }
 

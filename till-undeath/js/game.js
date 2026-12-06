@@ -1,15 +1,16 @@
 // ===== Inti game: entitas, AI zombie, combat, kebutuhan, couple, sinkronisasi =====
 import * as THREE from './lib/three.module.min.js';
-import { ITEMS, RECIPES, ZTYPES, BOND_TIERS, SKILLS, GAME, CONTAINERS } from './config.js?v=20261206e';
-import { World, CS, G, WM, C, rng, addItem } from './world.js?v=20261206e';
-import * as Mdl from './models.js?v=20261206e';
-import { bakeNode, disposeBaked } from './bake.js?v=20261206e';
+import { ITEMS, RECIPES, ZTYPES, BOND_TIERS, SKILLS, GAME, CONTAINERS } from './config.js?v=20261206f';
+import { World, CS, G, WM, C, rng, addItem } from './world.js?v=20261206f';
+import * as Mdl from './models.js?v=20261206f';
+import { bakeNode, disposeBaked } from './bake.js?v=20261206f';
 
 const ZT = Object.keys(ZTYPES);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const angLerp = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
 const D2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion();
 const SKY_DAY = new THREE.Color(0xd5ebf8), SKY_NIGHT = new THREE.Color(0x2a2142), SKY_PINK = new THREE.Color(0x3a1f3e), SKY_DUSK = new THREE.Color(0xf4b7c9);
 const NEED_W = { food: .045, water: .07, energy: .05 };
 
@@ -28,6 +29,7 @@ class Pl {
     this.g = game; this.d = data; this.kind = kind; this.slot = data.slot;
     this.mesh = Mdl.makeHuman(data.look); this.p = this.mesh.userData.parts;
     if (this.p.mouth) this.p.mouth.userData.noBake = true;
+    for (const e of this.p.eyes || []) e.userData.noBake = true;
     bakeNode(this.mesh);
     this.x = data.x; this.z = data.z; this.yaw = data.yaw || 0;
     this.tx = this.x; this.tz = this.z; this.tyaw = this.yaw;
@@ -57,7 +59,22 @@ class Pl {
     if (this.hugT > 0) { P.armL.rotation.x = P.armR.rotation.x = -1.35; P.armL.rotation.z = .7; P.armR.rotation.z = -.7; P.head.rotation.z = .25; y = Math.abs(Math.sin(this.t * 3)) * .03; }
     if (this.sneak && !this.downed) { sy = .82; P.head.rotation.x = .2; }
     if (this.downed) { rx = -1.45; y = .25; P.armL.rotation.x = -2.8 + Math.sin(this.t * 3) * .3; P.armR.rotation.x = -2.8 - Math.sin(this.t * 3) * .3; }
-    if (this.sleep) { rx = -1.5; y = .6; P.armL.rotation.x = P.armR.rotation.x = 0; }
+    if (P.xray) P.xray.visible = !this.sleep;
+    if (P.holder) P.holder.visible = !this.sleep;
+    if (P.eyes && P.eyes.closed !== this.sleep) { P.eyes.closed = this.sleep; P.eyes.forEach((e, i) => { if (i % 2) e.visible = !this.sleep; else e.scale.set(this.sleep ? 1.3 : 1, this.sleep ? .25 : 1.25, .6); }); }
+    if (this.sleep) { // berbaring menyamping, saling menghadap & berpelukan di bawah selimut
+      const side = this.slot === 'p1' ? -1 : 1, mate = this.g.sleepMate?.(this);
+      const roll = mate ? -side * .55 : -side * .15;
+      const inner = side < 0 ? P.armR : P.armL, outer = side < 0 ? P.armL : P.armR;
+      P.legL.rotation.x = .25; P.legR.rotation.x = .35;
+      inner.rotation.set(mate ? -1.5 : -.3, 0, mate ? -side * .35 : 0); outer.rotation.set(-.35, 0, 0);
+      P.head.rotation.set(-.12, mate ? -side * .3 : 0, 0);
+      m.position.set(this.x, .66 + Math.sin(this.t * 1.6) * .008, this.z); m.scale.set(1, 1, 1);
+      _qa.setFromAxisAngle(AY, this.yaw); _qb.setFromAxisAngle(AX, -1.5); _qc.setFromAxisAngle(AY, roll);
+      m.quaternion.copy(_qa).multiply(_qb).multiply(_qc);
+      if (P.mouth) P.mouth.scale.y = .3;
+      return;
+    }
     m.position.set(this.x, y, this.z); m.rotation.set(rx, this.yaw, 0, 'YXZ'); m.scale.y = sy;
     if (this.hurt > 0) { this.hurt -= dt; m.position.x += Math.sin(this.t * 60) * .04; }
     if (P.mouth) P.mouth.scale.y = this.hurt > 0 ? 1.4 : this.hugT > 0 ? .3 : .6;
@@ -155,7 +172,7 @@ export class Game {
     for (const f of this.fx) this.scene.remove(f.m); this.fx = [];
     for (const s of this.splats) this.scene.remove(s); this.splats = [];
     for (const f of this.floats) f.el.remove(); this.floats = []; this.fires = [];
-    if (this.world) this.scene.remove(this.world.group);
+    if (this.world) { for (const f of this.world.furn) if (f.blanket) { this.scene.remove(f.blanket); disposeBaked(f.blanket); } this.scene.remove(this.world.group); }
     this.world = null;
   }
 
@@ -268,6 +285,7 @@ export class Game {
     if (this.net) this.netTick(dt);
     this.saveT += dt; if (this.saveT > GAME.saveEvery) { this.saveT = 0; this.save(); }
     this.hudT -= dt; if (this.hudT <= 0) { this.hudT = .12; this.ui.hud(this); this.ui.setActions(this.actions()); }
+    this.updSleep(dt);
     this.updPartnerArrow();
   }
 
@@ -680,8 +698,12 @@ export class Game {
     const me = this.me, W = this.world; b.atkCd -= dt;
     if (b.downed) { b.spd = 0; b.downT -= dt; if (b.downT <= 0) { b.downed = false; b.d.hp = 60; b.x = this.homePos.x; b.z = this.homePos.z; this.ui.toast(`${b.d.name} kembali ke rumah.`, ''); } return; }
     if (b.hugT > 0) { b.hugT -= dt; b.spd = 0; b.yaw = angLerp(b.yaw, Math.atan2(me.x - b.x, me.z - b.z), dt * 8); return; }
-    b.sleep = me.sleep && D2(b, me) < 5;
-    if (b.sleep) { b.spd = 0; return; }
+    b.sleep = !!(me.sleep && me.bed && !me.downed && D2(b, me) < 14);
+    if (b.sleep) {
+      if (b.bed !== me.bed) { b.bed = me.bed; const sp = this.bedSpot(me.bed, b.slot); b.x = sp.x; b.z = sp.z; b.yaw = sp.yaw; this.ui.toast(`${b.d.name} naik ke kasur dan memelukmu 💕`, 'love'); }
+      b.spd = 0; return;
+    }
+    if (b.bed) { b.bed = null; W.collide(b, .3); }
     b.d.hp = Math.min(100, b.d.hp + dt * .4);
     let goal = null, spd = 3.1;
     const dme = D2(b, me);
@@ -722,6 +744,7 @@ export class Game {
   }
   updRemote(p, dt) {
     if (p.offline) return;
+    if (p.sleep) { if (!p.bed) p.bed = this.nearestBed({ x: p.tx, z: p.tz }); } else p.bed = null;
     const bx = p.x, bz = p.z;
     p.x = lerp(p.x, p.tx, dt * 10); p.z = lerp(p.z, p.tz, dt * 10); p.yaw = angLerp(p.yaw, p.tyaw, dt * 10);
     p.spd = p.rspd ?? Math.hypot(p.x - bx, p.z - bz) / Math.max(dt, 1e-3);
@@ -893,11 +916,41 @@ export class Game {
   }
   sleepAt(f) {
     if (this.nearChasers) { this.ui.toast('Tidak bisa tidur, ada zombie mengejar!', 'bad'); return; }
-    const me = this.me; me.sleep = true; me.x = f.x; me.z = f.z; me.yaw = f.rot || 0;
+    const me = this.me, sp = this.bedSpot(f, me.slot); me.sleep = true; me.bed = f; me.x = sp.x; me.z = sp.z; me.yaw = sp.yaw;
     this.ui.toast(this.partner && this.partner.kind === 'remote' && !this.partner.offline && !this.partner.sleep ? `Menunggu ${this.partner.d.name} ikut tidur… (waktu jalan normal)` : 'Zzz… waktu dipercepat sampai pagi', 'love');
     this.sendState(true);
   }
-  wake() { const me = this.me; if (!me.sleep) return; me.sleep = false; this.world.collide(me, .3); this.sendState(true); }
+  wake() { const me = this.me; if (!me.sleep) return; me.sleep = false; me.bed = null; this.world.collide(me, .3); this.sendState(true); }
+  // posisi tiap orang di kasur: p1 kiri, p2 kanan, kepala di bantal
+  bedSpot(f, slot) {
+    const side = slot === 'p1' ? -1 : 1, md = f.md || 2, lx = side * .29, lz = md / 2 - .57, r = f.rot || 0, c = Math.cos(r), s = Math.sin(r);
+    return { x: f.x + lx * c + lz * s, z: f.z - lx * s + lz * c, yaw: r };
+  }
+  nearestBed(p) { let best = null, bd = 1.6; for (const f of this.world.furn) if (f.act === 'sleep') { const d = D2(f, p); if (d < bd) { bd = d; best = f; } } return best; }
+  sleepMate(p) { for (const q of this.players) if (q !== p && q.sleep && !q.offline && q.bed && q.bed === p.bed) return q; return null; }
+  updSleep(dt) {
+    const used = new Set();
+    for (const p of this.players) if (p.sleep && !p.offline && p.bed) used.add(p.bed);
+    for (const f of this.world.furn) {
+      if (f.act !== 'sleep') continue;
+      const on = used.has(f);
+      if (on && !f.blanket) { // selimut menutupi dari kaki sampai dada
+        const md = f.md || 2, mw = f.mw || 1.5, chest = md / 2 - .57 - .7, len = md / 2 - chest, cz = (chest + md / 2) / 2, r = f.rot || 0;
+        const b = bakeNode(Mdl.makeBlanket(mw - .02, len)); b.rotation.y = r;
+        b.position.set(f.x + cz * Math.sin(r), .75, f.z + cz * Math.cos(r)); this.scene.add(b); f.blanket = b;
+      }
+      if (f.blanket) f.blanket.visible = on;
+    }
+    const me = this.me;
+    if (me.sleep) {
+      this.zzzT = (this.zzzT || 0) - dt;
+      if (this.zzzT <= 0) {
+        const mate = this.sleepMate(me); this.zzzT = mate ? 2.2 : 3;
+        if (mate) this.hearts((me.x + mate.x) / 2, (me.z + mate.z) / 2, 1);
+        this.floatText(me.x, 1.3, me.z, 'z z z', '#f3edff');
+      }
+    }
+  }
   wakeAll() {
     this.timeScale = 1;
     const together = this.partner && (this.partner.sleep || this.partner.kind === 'bot');

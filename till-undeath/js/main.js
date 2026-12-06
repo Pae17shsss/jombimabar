@@ -1,10 +1,10 @@
 // ===== Alur menu: judul → karakter → solo / ruangan online =====
-import { Sound } from './audio.js?v=20261206e';
-import { UI, portrait } from './ui.js?v=20261206e';
-import { Game, newPlayerData } from './game.js?v=20261206e';
-import { Net, getConfig, setConfig } from './net.js?v=20261206e';
-import { PLAYER_COLORS, HAIR_COLORS, ACCESSORIES } from './config.js?v=20261206e';
-import { FS, initFullscreen } from './fullscreen.js?v=20261206e';
+import { Sound } from './audio.js?v=20261206f';
+import { UI, portrait } from './ui.js?v=20261206f';
+import { Game, newPlayerData } from './game.js?v=20261206f';
+import { Net, getConfig, setConfig } from './net.js?v=20261206f';
+import { PLAYER_COLORS, HAIR_COLORS, ACCESSORIES } from './config.js?v=20261206f';
+import { FS, initFullscreen } from './fullscreen.js?v=20261206f';
 
 const $ = (s) => document.getElementById(s);
 const snd = new Sound();

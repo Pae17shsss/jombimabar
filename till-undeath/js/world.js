@@ -1,8 +1,8 @@
 // ===== Dunia: Kota Lembayung (grid, bangunan, collision, flow field) =====
 import * as THREE from './lib/three.module.min.js';
-import { PAL, CONTAINERS, LOOT, ITEMS } from './config.js?v=20261206e';
-import * as Mdl from './models.js?v=20261206e';
-import { bakeFlat, bakeWorld } from './bake.js?v=20261206e';
+import { PAL, CONTAINERS, LOOT, ITEMS } from './config.js?v=20261206f';
+import * as Mdl from './models.js?v=20261206f';
+import { bakeFlat, bakeWorld } from './bake.js?v=20261206f';
 
 export const CS = .5, G = 160, WM = G * CS; // 80 m x 80 m
 export const C = { EMPTY: 0, WALL: 1, SOLID: 2, OBJ: 3 };
@@ -290,7 +290,7 @@ export class World {
   }
   addFurn(B, kind, i, j, fw, fd, rot, w, d, cont, act) {
     const id = 'f' + this.furn.length;
-    const f = { id, kind, i, j, fw, fd, x: (i + fw / 2) * CS, z: (j + fd / 2) * CS, rot, cont, act, b: B ? B.i : -1 };
+    const f = { id, kind, i, j, fw, fd, mw: w * CS, md: d * CS, x: (i + fw / 2) * CS, z: (j + fd / 2) * CS, rot, cont, act, b: B ? B.i : -1 };
     this.furn.push(f);
     this.setRect(i, j, i + fw, j + fd, C.SOLID);
     const m = Mdl.makeFurniture(kind, w * CS, d * CS, this.rnd);

@@ -1,10 +1,10 @@
 // ===== UI: HUD, kontrol sentuh/keyboard, tas, racik, ikon item =====
-import { FS } from './fullscreen.js?v=20261206e';
+import { FS } from './fullscreen.js?v=20261206f';
 import * as THREE from './lib/three.module.min.js';
-import { ITEMS, RECIPES, BOND_TIERS, SKILLS } from './config.js?v=20261206e';
-import { makeItem, makeHuman } from './models.js?v=20261206e';
-import { bondTier } from './game.js?v=20261206e';
-import { WM } from './world.js?v=20261206e';
+import { ITEMS, RECIPES, BOND_TIERS, SKILLS } from './config.js?v=20261206f';
+import { makeItem, makeHuman } from './models.js?v=20261206f';
+import { bondTier } from './game.js?v=20261206f';
+import { WM } from './world.js?v=20261206f';
 
 const $ = (s) => document.getElementById(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
