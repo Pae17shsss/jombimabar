@@ -1,9 +1,9 @@
 // ===== Model 3D kartun prosedural (tanpa aset eksternal) =====
 import * as THREE from './lib/three.module.min.js';
-import { PAL } from './config.js';
+import { PAL } from './config.js?v=20261206c';
 
 let gradTex;
-function gradientMap() {
+export function gradientMap() {
   if (gradTex) return gradTex;
   const d = new Uint8Array([120, 120, 120, 255, 195, 195, 195, 255, 255, 255, 255, 255]);
   gradTex = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat);
@@ -29,7 +29,7 @@ const geos = new Map();
 function cg(k, f) { if (!geos.has(k)) geos.set(k, f()); return geos.get(k); }
 export const G = {
   box: (w, h, d) => cg(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d)),
-  sph: (r, s = 14) => cg(`s${r},${s}`, () => new THREE.SphereGeometry(r, s, Math.max(6, s * .7 | 0))),
+  sph: (r, s = 12) => cg(`s${r},${s}`, () => new THREE.SphereGeometry(r, s, Math.max(6, s * .7 | 0))),
   cyl: (rt, rb, h, s = 14) => cg(`c${rt},${rb},${h},${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s)),
   cap: (r, l, s = 10) => cg(`p${r},${l}`, () => new THREE.CapsuleGeometry(r, l, 4, s)),
   cone: (r, h, s = 12) => cg(`k${r},${h},${s}`, () => new THREE.ConeGeometry(r, h, s)),
@@ -250,13 +250,13 @@ export function makeTree(rnd = Math.random, spooky = false) {
   const n = 3 + (rnd() * 2 | 0);
   for (let i = 0; i < n; i++) {
     const r = .55 + rnd() * .35;
-    outline(M(G.sph(r, 12), toon(c), (rnd() - .5) * .7, 1.8 + i * .35 + rnd() * .2, (rnd() - .5) * .7, g), 1.04);
+    outline(M(G.sph(r, 9), toon(c), (rnd() - .5) * .7, 1.8 + i * .35 + rnd() * .2, (rnd() - .5) * .7, g), 1.04);
   }
   return g;
 }
 export function makeBush(rnd = Math.random) {
   const g = new THREE.Group(); const c = toon([0xa9dcc0, 0xc5e8b6, 0xd7c6ee][rnd() * 3 | 0]);
-  for (let i = 0; i < 3; i++) outline(M(G.sph(.35 + rnd() * .15, 10), c, (i - 1) * .3, .3, (rnd() - .5) * .2, g), 1.05);
+  for (let i = 0; i < 3; i++) outline(M(G.sph(.35 + rnd() * .15, 8), c, (i - 1) * .3, .3, (rnd() - .5) * .2, g), 1.05);
   return g;
 }
 export function makeLamp() {

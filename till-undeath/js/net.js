@@ -1,12 +1,12 @@
 // ===== Supabase: simpan progres + realtime co-op =====
-import { SUPABASE_URL, SUPABASE_KEY } from './supabase-config.js?v=20261206b';
+import { SUPABASE_URL, SUPABASE_KEY } from './supabase-config.js?v=20261206c';
 
 let loaded = null;
 function loadLib() {
   if (window.supabase) return Promise.resolve();
   if (loaded) return loaded;
   loaded = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = new URL('./lib/supabase.umd.js?v=20261206b', import.meta.url).href;
+    const s = document.createElement('script'); s.src = new URL('./lib/supabase.umd.js?v=20261206c', import.meta.url).href;
     s.onload = res; s.onerror = () => rej(new Error('Gagal memuat library Supabase')); document.head.appendChild(s);
   });
   return loaded;

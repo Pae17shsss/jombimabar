@@ -1,14 +1,16 @@
 // ===== Inti game: entitas, AI zombie, combat, kebutuhan, couple, sinkronisasi =====
 import * as THREE from './lib/three.module.min.js';
-import { ITEMS, RECIPES, ZTYPES, BOND_TIERS, SKILLS, GAME, CONTAINERS } from './config.js';
-import { World, CS, G, WM, C, rng, addItem } from './world.js';
-import * as Mdl from './models.js';
+import { ITEMS, RECIPES, ZTYPES, BOND_TIERS, SKILLS, GAME, CONTAINERS } from './config.js?v=20261206c';
+import { World, CS, G, WM, C, rng, addItem } from './world.js?v=20261206c';
+import * as Mdl from './models.js?v=20261206c';
+import { bakeNode, disposeBaked } from './bake.js?v=20261206c';
 
 const ZT = Object.keys(ZTYPES);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const angLerp = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
 const D2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const SKY_DAY = new THREE.Color(0xd5ebf8), SKY_NIGHT = new THREE.Color(0x2a2142), SKY_PINK = new THREE.Color(0x3a1f3e), SKY_DUSK = new THREE.Color(0xf4b7c9);
 const NEED_W = { food: .045, water: .07, energy: .05 };
 
 export function newPlayerData(slot, name, look) {
@@ -25,6 +27,8 @@ class Pl {
   constructor(game, data, kind) {
     this.g = game; this.d = data; this.kind = kind; this.slot = data.slot;
     this.mesh = Mdl.makeHuman(data.look); this.p = this.mesh.userData.parts;
+    if (this.p.mouth) this.p.mouth.userData.noBake = true;
+    bakeNode(this.mesh);
     this.x = data.x; this.z = data.z; this.yaw = data.yaw || 0;
     this.tx = this.x; this.tz = this.z; this.tyaw = this.yaw;
     this.spd = 0; this.swing = 0; this.hurt = 0; this.hugT = 0; this.atkCd = 0; this.t = Math.random() * 10;
@@ -40,7 +44,7 @@ class Pl {
     const h = this.p.holder; while (h.children.length) h.remove(h.children[0]);
     if (id) { const m = Mdl.makeItem(id); m.rotation.x = Math.PI / 2; m.position.z = .15; if (ITEMS[id]?.wpn && !ITEMS[id].wpn.ranged) { m.rotation.x = Math.PI * .5; m.position.set(0, 0, .3); } h.add(m); }
   }
-  dispose() { this.g.scene.remove(this.mesh); }
+  dispose() { this.g.scene.remove(this.mesh); disposeBaked(this.mesh); }
   anim(dt) {
     this.t += dt; const P = this.p, m = this.mesh;
     const w = Math.min(1, this.spd / 3.2), ph = this.t * (5 + this.spd * 1.8);
@@ -68,11 +72,11 @@ class Zb {
     this.hp = hp ?? this.T.hp; this.state = 'wander'; this.goal = null; this.target = null;
     this.think = Math.random() * .3; this.atkCd = 0; this.stun = 0; this.kx = 0; this.kz = 0; this.t = Math.random() * 10;
     this.dead = false; this.deadT = 0; this.flash = 0; this.lastSeen = 0; this.groanT = 3 + Math.random() * 8; this.screamed = false; this.spd = 0; this.bashCd = 0; this.lastHit = null;
-    this.mesh = Mdl.makeZombie(type); this.p = this.mesh.userData.parts;
+    this.mesh = bakeNode(Mdl.makeZombie(type)); this.p = this.mesh.userData.parts;
     const sh = new THREE.Mesh(game.blobGeo, game.blobMat); sh.rotation.x = -Math.PI / 2; sh.position.y = .02; sh.scale.setScalar(type === 'fatty' ? 1.5 : 1); this.mesh.add(sh);
     this.mesh.position.set(x, 0, z); game.scene.add(this.mesh);
   }
-  dispose() { this.g.scene.remove(this.mesh); }
+  dispose() { this.g.scene.remove(this.mesh); disposeBaked(this.mesh); }
   anim(dt) {
     this.t += dt; const P = this.p, m = this.mesh;
     const w = Math.min(1, this.spd / 1.5), fast = this.type === 'runner' && this.spd > 2;
@@ -95,7 +99,10 @@ export class Game {
     this.mobile = matchMedia('(pointer:coarse)').matches;
     this.quality = localStorage.getItem('tu_q') || (this.mobile ? 'low' : 'high');
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality === 'high', powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio, this.quality === 'high' ? 2 : 1.3));
+    this.prMax = Math.min(devicePixelRatio, this.quality === 'high' ? 2 : 1.3); this.pr = this.prMax; r.setPixelRatio(this.pr);
+    this.ft = 16; this.prT = 0;
+    // batas zombie aktif (HP lebih rendah)
+    this.zCap = this.mobile ? 36 : 55; this.zOn = this.mobile ? 32 : 36; this.zOff = this.mobile ? 41 : 46;
     r.outputColorSpace = THREE.SRGBColorSpace;
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0xcfe6f7, 30, 75);
@@ -123,7 +130,16 @@ export class Game {
     const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false); this.cam.aspect = w / h;
     this.cam.fov = w < h ? 48 : 36; this.cam.updateProjectionMatrix();
   }
-  setQuality(q) { this.quality = q; localStorage.setItem('tu_q', q); this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'high' ? 2 : 1.3)); this.resize(); }
+  setQuality(q) { this.quality = q; localStorage.setItem('tu_q', q); this.prMax = this.pr = Math.min(devicePixelRatio, q === 'high' ? 2 : 1.3); this.renderer.setPixelRatio(this.pr); this.resize(); }
+  // resolusi adaptif: turunkan sedikit saat frame berat, naikkan lagi saat lega
+  adapt(raw) {
+    this.ft += (Math.min(raw, .25) * 1000 - this.ft) * .05;
+    this.prT += raw; if (this.prT < 2) return; this.prT = 0;
+    let pr = this.pr;
+    if (this.ft > 24 && pr > .75) pr = Math.max(.75, pr - .15);
+    else if (this.ft < 15 && pr < this.prMax) pr = Math.min(this.prMax, pr + .1);
+    if (pr !== this.pr) { this.pr = pr; this.renderer.setPixelRatio(pr); this.resize(); }
+  }
 
   // ---------- menu (kota sebagai latar) ----------
   menuScene() {
@@ -167,6 +183,7 @@ export class Game {
     else if (o.partner) { this.partner = new Pl(this, o.partner, 'remote'); this.partner.offline = true; this.partner.mesh.visible = false; this.players.push(this.partner); }
     this.online = {}; this.isHost = this.solo || this.slot === 'p1';
     this.camT.set(this.me.x, 0, this.me.z);
+    try { this.camera(1, this.zoom); this.renderer.compile(this.scene, this.cam); } catch (e) {}
     this.hugReq = null; this.action = null; this.timeScale = 1; this.paused = false;
     this.ui.onStart(this);
     if (!S) this.ui.banner('Hari 1', 'Kota Lembayung sudah sunyi. Rumah kalian jadi tempat aman pertama.');
@@ -195,8 +212,9 @@ export class Game {
   // ---------- loop ----------
   loop() {
     requestAnimationFrame(this.loop);
-    const dt = Math.min(.05, this.clock.getDelta());
+    const raw = this.clock.getDelta(), dt = Math.min(.05, raw);
     if (!this.world) return;
+    if (!document.hidden) this.adapt(raw);
     if (this.mode === 'menu') this.updMenu(dt);
     else if (!(this.paused && this.solo)) this.update(dt);
     this.renderer.render(this.scene, this.cam);
@@ -490,21 +508,23 @@ export class Game {
     const alive = this.players.filter(p => !p.downed && !(p.kind === 'remote' && p.offline));
     // flow field
     this.flowT -= dt;
-    const anyChase = [...this.zombies.values()].some(z => z.state === 'chase' && !z.dead);
+    let anyChase = false; for (const z of this.zombies.values()) if (z.state === 'chase' && !z.dead) { anyChase = true; break; }
     if (this.flowT <= 0 && anyChase && alive.length) { this.flowT = .45; this.lastFlow = W.flow(alive.map(p => ({ x: p.x, z: p.z }))); }
     // aktifkan / tidurkan
     this.spawnT -= dt;
     if (this.spawnT <= 0) {
-      this.spawnT = 1;
+      this.spawnT = .25; this.sleepT = (this.sleepT || 0) + 1;
       const ref = this.players.filter(p => !(p.kind === 'remote' && p.offline));
+      let woke = 0; // maks 3 per tick → tidak ada lonjakan saat keluar rumah
       for (let i = this.dormant.length - 1; i >= 0; i--) {
-        if (this.zombies.size > 55) break;
+        if (this.zombies.size > this.zCap || woke >= 3) break;
         const [t, x, z, hp] = this.dormant[i];
-        if (ref.some(p => Math.hypot(p.x - x, p.z - z) < 36)) { this.dormant.splice(i, 1); this.spawnZombie(t, x, z, hp ?? undefined); }
+        if (ref.some(p => Math.hypot(p.x - x, p.z - z) < this.zOn)) { this.dormant.splice(i, 1); this.spawnZombie(t, x, z, hp ?? undefined); woke++; }
       }
-      for (const z of [...this.zombies.values()]) {
+      if (this.sleepT >= 4) this.sleepT = 0;
+      if (!this.sleepT) for (const z of [...this.zombies.values()]) {
         if (z.dead || z.state === 'chase') continue;
-        if (ref.every(p => D2(p, z) > 46)) { this.dormant.push([z.type, +z.x.toFixed(1), +z.z.toFixed(1), z.hp < z.T.hp ? Math.round(z.hp) : null]); z.dispose(); this.zombies.delete(z.id); }
+        if (ref.every(p => D2(p, z) > this.zOff)) { this.dormant.push([z.type, +z.x.toFixed(1), +z.z.toFixed(1), z.hp < z.T.hp ? Math.round(z.hp) : null]); z.dispose(); this.zombies.delete(z.id); }
       }
     }
     const nowMs = performance.now();
@@ -684,7 +704,7 @@ export class Game {
     let tx = goal.x, tz = goal.z;
     if (!W.los(b.x, b.z, goal.x, goal.z)) {
       b.flowT = (b.flowT || 0) - dt;
-      if (b.flowT <= 0 || !b.flow) { b.flowT = .8; b.flow = W.flow([{ x: goal.x, z: goal.z }], 140); }
+      if (b.flowT <= 0 || !b.flow) { b.flowT = .8; b.flow = W.flow([{ x: goal.x, z: goal.z }], 140, b.flowBuf || (b.flowBuf = new Float32Array(G * G))); }
       const [i, j] = W.cell(b.x, b.z); let best = b.flow[j * G + i], bi = -1, bj = -1;
       for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const ni = i + x, nj = j + y; if (!W.inside(ni, nj) || W.blocked(ni, nj)) continue; const v = b.flow[nj * G + ni]; if (v < best) { best = v; bi = ni; bj = nj; } }
       if (bi >= 0) { tx = (bi + .5) * CS; tz = (bj + .5) * CS; }
@@ -1012,9 +1032,8 @@ export class Game {
 
   // ---------- kamera, cahaya, cutaway ----------
   camera(dt, zoom) {
-    if (this.me) this.camT.lerp(new THREE.Vector3(this.me.x, 0, this.me.z), Math.min(1, dt * 6));
-    const off = this.camOff.clone().multiplyScalar(zoom);
-    this.cam.position.copy(this.camT).add(off); this.cam.lookAt(this.camT.x, .8, this.camT.z);
+    if (this.me) { const k = Math.min(1, dt * 6); this.camT.x += (this.me.x - this.camT.x) * k; this.camT.z += (this.me.z - this.camT.z) * k; }
+    this.cam.position.copy(this.camOff).multiplyScalar(zoom).add(this.camT); this.cam.lookAt(this.camT.x, .8, this.camT.z);
     this.sun.position.set(this.camT.x - 20, 40, this.camT.z - 10); this.sun.target.position.copy(this.camT);
   }
   cutaway(dt) {
@@ -1033,13 +1052,14 @@ export class Game {
     const n = this.night = nightF(this.time);
     const dusk = Math.max(0, 1 - Math.abs(n - .5) * 2.4);
     const pinkMoon = this.mode === 'play' && this.day % 3 === 0 && n > .5 ? 1 : 0;
-    const day = new THREE.Color(0xd5ebf8), nightC = new THREE.Color(pinkMoon ? 0x3a1f3e : 0x2a2142), duskC = new THREE.Color(0xf4b7c9);
-    const sky = day.clone().lerp(nightC, n).lerp(duskC, dusk * .6);
+    const sky = this.skyC || (this.skyC = new THREE.Color());
+    sky.copy(SKY_DAY).lerp(pinkMoon ? SKY_PINK : SKY_NIGHT, n).lerp(SKY_DUSK, dusk * .6);
     this.scene.background = sky; this.scene.fog.color.copy(sky);
     this.scene.fog.near = lerp(32, 9, n); this.scene.fog.far = lerp(80, 34, n);
     this.hemi.intensity = lerp(1.55, .72, n); this.hemi.color.set(n > .5 ? (pinkMoon ? 0xe9a6d6 : 0xb7a6ea) : 0xfff4fb);
     this.sun.intensity = lerp(1.3, .3, n); this.sun.color.set(n > .5 ? 0x9fb6ff : 0xfff1d6);
-    for (const l of this.world.lamps) l.glow.material.opacity = n * .9;
+    if (this.world.glowMat) this.world.glowMat.opacity = n * .9;
+    for (const l of this.world.lamps) l.glow.visible = n > .03;
     const ps = this.players;
     this.flash.forEach((s, i) => {
       const p = ps[i];
@@ -1051,9 +1071,11 @@ export class Game {
   // ---------- efek ----------
   particle(x, y, z, color, o = {}) {
     if (this.fx.length > 260) return;
-    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: o.tex || this.puff, color, transparent: true, depthWrite: false }));
+    const pool = this.spritePool || (this.spritePool = []);
+    const m = pool.pop() || new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
+    m.material.map = o.tex || this.puff; m.material.color.setHex(color); m.material.opacity = 1;
     m.position.set(x, y, z); m.scale.setScalar(o.size || .2); this.scene.add(m);
-    this.fx.push({ m, vx: o.vx ?? (Math.random() - .5) * 2, vy: o.vy ?? 2 + Math.random() * 2, vz: o.vz ?? (Math.random() - .5) * 2, g: o.g ?? 6, life: o.life || .7, max: o.life || .7, kind: 'p', grow: o.grow || 0 });
+    this.fx.push({ pooled: true, m, vx: o.vx ?? (Math.random() - .5) * 2, vy: o.vy ?? 2 + Math.random() * 2, vz: o.vz ?? (Math.random() - .5) * 2, g: o.g ?? 6, life: o.life || .7, max: o.life || .7, kind: 'p', grow: o.grow || 0 });
   }
   gooBurst(x, z, n) { for (let i = 0; i < n; i++) this.particle(x, .9, z, [0xb0306f, 0xd04f8c, 0x8fcf9f][i % 3], { size: .12 + Math.random() * .1, life: .6 }); }
   puffs(x, z, c, n) { for (let i = 0; i < n; i++) this.particle(x, .6, z, c, { size: .6, vy: .8, g: 0, life: 1.4, grow: 1.2 }); }
@@ -1070,8 +1092,8 @@ export class Game {
     this.particle(x0, 1, z0, 0xffe3a0, { size: .5, g: 0, vy: 0, life: .1 });
   }
   addSplat(x, z, s) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map: this.splat, transparent: true, depthWrite: false, opacity: .85 }));
-    m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); m.position.set(x, .015 + this.splats.length * .0003, z); this.scene.add(m);
+    const m = new THREE.Mesh(this.splatGeo || (this.splatGeo = new THREE.PlaneGeometry(1, 1)), this.splatMat || (this.splatMat = new THREE.MeshBasicMaterial({ map: this.splat, transparent: true, depthWrite: false, opacity: .85 })));
+    m.scale.set(s, s, 1); m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); m.position.set(x, .015 + this.splats.length * .0003, z); this.scene.add(m);
     this.splats.push(m); if (this.splats.length > 45) this.scene.remove(this.splats.shift());
   }
   updFx(dt) {
@@ -1081,7 +1103,7 @@ export class Game {
       else if (f.kind === 'ring') { f.m.scale.setScalar(f.r * k + .1); f.m.material.opacity = .7 * (1 - k); }
       else if (f.kind === 'line') f.m.material.opacity = f.life / f.max;
       else if (f.kind === 'proj') { f.m.position.set(lerp(f.sx, f.tx, k), 1.2 + Math.sin(k * Math.PI) * 2, lerp(f.sz, f.tz, k)); f.m.rotation.x += dt * 12; }
-      if (f.life <= 0) { this.scene.remove(f.m); if (f.m.material && f.kind !== 'proj') f.m.material.dispose?.(); this.fx.splice(i, 1); f.done?.(); }
+      if (f.life <= 0) { this.scene.remove(f.m); if (f.pooled) { if (this.spritePool.length < 300) this.spritePool.push(f.m); } else if (f.m.material && f.kind !== 'proj') { f.m.material.dispose?.(); f.m.geometry?.dispose?.(); } this.fx.splice(i, 1); f.done?.(); }
     }
   }
   floatText(x, y, z, text, color) {
@@ -1094,7 +1116,8 @@ export class Game {
     const b = { el, ent: p, y: 2.1, life: 3, max: 3, bub: true }; p.bub = b; this.floats.push(b);
   }
   updFloats() {
-    const v = new THREE.Vector3(), dt = 1 / 60;
+    if (!this.floats.length) return;
+    const v = this._fv || (this._fv = new THREE.Vector3()), dt = 1 / 60;
     for (let i = this.floats.length - 1; i >= 0; i--) {
       const f = this.floats[i]; f.life -= dt;
       if (f.ent) v.set(f.ent.x, f.y, f.ent.z); else { f.y += dt * 1.2; v.set(f.x, f.y, f.z); }

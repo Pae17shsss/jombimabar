@@ -1,9 +1,9 @@
 // ===== UI: HUD, kontrol sentuh/keyboard, tas, racik, ikon item =====
 import * as THREE from './lib/three.module.min.js';
-import { ITEMS, RECIPES, BOND_TIERS, SKILLS } from './config.js';
-import { makeItem, makeHuman } from './models.js';
-import { bondTier } from './game.js';
-import { WM } from './world.js';
+import { ITEMS, RECIPES, BOND_TIERS, SKILLS } from './config.js?v=20261206c';
+import { makeItem, makeHuman } from './models.js?v=20261206c';
+import { bondTier } from './game.js?v=20261206c';
+import { WM } from './world.js?v=20261206c';
 
 const $ = (s) => document.getElementById(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

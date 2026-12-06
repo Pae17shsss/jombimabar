@@ -179,4 +179,37 @@ input[type=range]{width:100%;accent-color:var(--rose);height:34px}
   .sheet{max-height:94vh}
   #toasts{top:60px}
 }
+/* HP mendatar (landscape): kiri bawah kosong untuk joystick, utilitas di atas, aksi di kanan bawah */
+@media (orientation:landscape) and (max-height:500px){
+  :root{--mm:clamp(78px,22vh,96px);--st:max(8px,env(safe-area-inset-top));--sr:max(10px,env(safe-area-inset-right));--sl:max(10px,env(safe-area-inset-left));--sb:max(10px,env(safe-area-inset-bottom))}
+  .stat{left:var(--sl);top:var(--st);width:clamp(140px,22vw,176px);padding:4px 8px 6px;border-radius:14px;border-width:2.5px}
+  .stat .nm{font-size:13px;line-height:1.25}
+  .bars{gap:2px;margin-top:2px}.bar{grid-template-columns:13px 1fr;gap:5px}.bar svg{width:13px;height:13px}.bar .tr{height:7px;border-width:1.5px}
+  .badges{margin-top:3px}.badge{font-size:10px;padding:0 5px}
+  .partner{left:var(--sl);width:clamp(140px,22vw,176px);padding:3px 8px;font-size:11px;border-radius:12px;border-width:2.5px}
+  .partner .tr{height:6px;margin-top:2px}
+  .minimap{right:var(--sr);top:var(--st);width:var(--mm);border-width:2.5px}
+  .mbtn{right:calc(var(--sr) + var(--mm) + 8px);top:var(--st)}
+  .tool{left:auto;bottom:auto;transform:none;top:var(--st);right:calc(var(--sr) + var(--mm) + 8px + 48px);gap:6px}
+  .ib,.tool .ib{width:42px;height:42px;border-radius:12px;border-width:2.5px}.ib svg{width:21px;height:21px}
+  .clock{left:auto;transform:none;right:calc(var(--sr) + var(--mm) + 8px);top:calc(var(--st) + 50px);grid-auto-flow:column;gap:6px}
+  .pill{font-size:12px;padding:2px 9px}.pill svg{width:14px;height:14px}
+  .saved{top:calc(var(--st) + 80px);right:calc(var(--sr) + var(--mm) + 8px)}
+  #toasts{top:calc(var(--st) + 84px);width:min(330px,40vw)}
+  .toast{font-size:13px;padding:5px 12px}
+  #joy{bottom:0;height:68%;width:48%}
+  .acts{right:var(--sr);bottom:var(--sb);gap:8px}
+  .atk{width:clamp(66px,20vh,78px);height:clamp(66px,20vh,78px)}.atk svg{width:36px;height:36px}
+  .side{gap:6px;grid-auto-flow:row}
+  .small{width:44px;height:44px;border-width:2.5px}.small svg{width:21px;height:21px}
+  .inter{gap:5px}
+  .ibtn{min-height:40px;max-width:min(210px,30vw);padding:4px 12px;font-size:13px;border-radius:13px}
+  .ibtn.sec{min-height:36px;font-size:12px}
+  .prog{bottom:calc(var(--sb) + 10px);width:min(240px,34vw)}
+  .sheet{max-height:94vh}
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:700px){
+  .side{grid-template-columns:repeat(2,44px);direction:rtl}
+  #toasts{width:min(330px,36vw)}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

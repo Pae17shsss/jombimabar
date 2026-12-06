@@ -1,11 +1,14 @@
 // ===== Dunia: Kota Lembayung (grid, bangunan, collision, flow field) =====
 import * as THREE from './lib/three.module.min.js';
-import { PAL, CONTAINERS, LOOT, ITEMS } from './config.js';
-import * as Mdl from './models.js';
+import { PAL, CONTAINERS, LOOT, ITEMS } from './config.js?v=20261206c';
+import * as Mdl from './models.js?v=20261206c';
+import { bakeFlat, bakeWorld } from './bake.js?v=20261206c';
 
 export const CS = .5, G = 160, WM = G * CS; // 80 m x 80 m
 export const C = { EMPTY: 0, WALL: 1, SOLID: 2, OBJ: 3 };
 const WH = 2.5; // tinggi dinding
+const DIRS = new Float32Array([1, 0, 1, -1, 0, 1, 0, 1, 1, 0, -1, 1, 1, 1, 1.414, 1, -1, 1.414, -1, 1, 1.414, -1, -1, 1.414]);
+const HEAP_K = new Int32Array(G * G * 4), HEAP_D = new Float32Array(G * G * 4);
 
 export function rng(seed) {
   let s = seed >>> 0;
@@ -27,6 +30,7 @@ const BCOL = {
   minimarket: [[0xdff3ea, 0x8fcdb3]], apotek: [[0xffffff, 0xf59ab8]], polisi: [[0xd7e2f2, 0x7f95bf]],
   kafe: [[0xffe1ea, 0xf7b2c9]], bengkel: [[0xf3e2cf, 0xb9a3ea]],
 };
+let GLOW_GEO = null;
 const SIGN = { minimarket: 'MINIMARKET', apotek: 'APOTEK', polisi: 'POS POLISI', kafe: 'KAFE MANIS', bengkel: 'BENGKEL' };
 
 export class World {
@@ -108,24 +112,29 @@ export class World {
   }
 
   // ---------- flow field (Dijkstra dari pemain) ----------
-  flow(sources, maxD = 110) {
-    const N = G * G, dist = this._dist || (this._dist = new Float32Array(N));
+  // heap biner bertipe (tanpa alokasi per node). `out` = buffer tujuan (bot pakai buffer sendiri)
+  flow(sources, maxD = 110, out) {
+    const N = G * G, dist = out || this._dist || (this._dist = new Float32Array(N));
     dist.fill(1e9);
-    const heap = []; const push = (k, d) => { heap.push([d, k]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
-    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-    for (const s of sources) { const [i, j] = this.cell(s.x, s.z); if (!this.inside(i, j)) continue; dist[j * G + i] = 0; push(j * G + i, 0); }
-    const D = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
-    while (heap.length) {
-      const [d, k] = pop(); if (d > dist[k] || d > maxD) continue;
+    const hk = HEAP_K, hd = HEAP_D; let n = 0;
+    const push = (k, d) => { let i = n++; while (i > 0) { const p = (i - 1) >> 1; if (hd[p] <= d) break; hk[i] = hk[p]; hd[i] = hd[p]; i = p; } hk[i] = k; hd[i] = d; };
+    const grid = this.grid, objAt = this.objAt, ops = this.openings;
+    for (const s of sources) { const i = Math.floor(s.x / CS), j = Math.floor(s.z / CS); if (!this.inside(i, j)) continue; dist[j * G + i] = 0; push(j * G + i, 0); }
+    while (n) {
+      const k = hk[0], d = hd[0];
+      // pop
+      n--; if (n) { const lk = hk[n], ld = hd[n]; let i = 0; for (;;) { const l = 2 * i + 1; if (l >= n) break; let m = l; if (l + 1 < n && hd[l + 1] < hd[l]) m = l + 1; if (hd[m] >= ld) break; hk[i] = hk[m]; hd[i] = hd[m]; i = m; } hk[i] = lk; hd[i] = ld; }
+      if (d > dist[k] || d > maxD) continue;
       const i = k % G, j = (k / G) | 0;
-      for (const [a, b, c] of D) {
-        const ni = i + a, nj = j + b; if (!this.inside(ni, nj)) continue;
-        const nk = nj * G + ni, t = this.grid[nk];
-        let cost = c;
+      for (let q = 0; q < 8; q++) {
+        const a = DIRS[q * 3], b = DIRS[q * 3 + 1], ni = i + a, nj = j + b;
+        if (ni < 0 || nj < 0 || ni >= G || nj >= G) continue;
+        const nk = nj * G + ni, t = grid[nk];
         if (t === C.WALL || t === C.SOLID) continue;
-        if (t === C.OBJ && !this.openPass(this.openings[this.objAt[nk]])) cost += 9;
-        if (a && b && (this.grid[j * G + ni] !== C.EMPTY || this.grid[nj * G + i] !== C.EMPTY)) continue;
-        const nd = d + cost; if (nd < dist[nk]) { dist[nk] = nd; push(nk, nd); }
+        let cost = DIRS[q * 3 + 2];
+        if (t === C.OBJ && !this.openPass(ops[objAt[nk]])) cost += 9;
+        if (a && b && (grid[j * G + ni] !== C.EMPTY || grid[nj * G + i] !== C.EMPTY)) continue;
+        const nd = d + cost; if (nd < dist[nk] && n < HEAP_K.length) { dist[nk] = nd; push(nk, nd); }
       }
     }
     return dist;
@@ -150,6 +159,27 @@ export class World {
     this.makeRoadProps();
     this.makeBorder();
     this.paintGround();
+    this.bakeStatic();
+  }
+  // gabungkan semua mesh statis → jauh lebih sedikit draw call (kunci performa di luar rumah)
+  bakeStatic() {
+    this.dyn.userData.dyn = true;
+    for (const B of this.buildings) {
+      const cut = new THREE.Group(); cut.userData.dyn = true;
+      const keep = [];
+      for (const w of B.walls) {
+        const cuts = w.side === 'S' || w.side === 'E' || w.side === 'I';
+        if (!w.open && w.y0 === 0 && cuts) cut.add(w.g);
+        else if (!w.open && !cuts) continue; // dinding utara/barat: ikut digabung statis
+        else { w.g.userData.dyn = true; if (w.open) { if (w.open.hinge) { bakeFlat(w.open.hinge); w.open.hinge.userData.noBake = true; w.open.leaf = w.open.hinge; } w.open.planks.forEach(p => p.userData.noBake = true); if (w.open.shards) w.open.shards.userData.noBake = true; } bakeFlat(w.g); keep.push(w); }
+      }
+      this.group.add(cut); bakeFlat(cut); keep.push({ g: cut, side: 'I', h: WH, y0: 0 }); B.walls = keep;
+      if (B.roofMesh) { B.roofMesh.userData.dyn = true; if (B.siren) B.siren.userData.noBake = true; bakeFlat(B.roofMesh); }
+      if (B.sign) B.sign.userData.dyn = true;
+    }
+    if (this.carousel) { const sp = this.carousel.userData.spin; sp.userData.dyn = true; bakeFlat(sp); }
+    for (const l of this.lamps) l.glow.userData.dyn = true;
+    this.statics = bakeWorld(this.group, 20);
   }
 
   setRect(x0, z0, x1, z1, t) { for (let j = z0; j < z1; j++) for (let i = x0; i < x1; i++) if (this.inside(i, j)) this.grid[j * G + i] = t; }
@@ -328,7 +358,7 @@ export class World {
         if (ROADS.some(([c, d]) => (z > c - 1 && z < d + 1 && x > c - 1 && x < d + 1))) continue;
         const l = Mdl.makeLamp(); l.rotation.y = ry;
         if (this.addSolidProp(l, x, z, 1, 1)) {
-          const glow = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: this.glowTex || (this.glowTex = Mdl.radialTex('rgba(255,236,170,.75)', 'rgba(255,236,170,0)')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+          const glow = new THREE.Mesh(GLOW_GEO || (GLOW_GEO = new THREE.PlaneGeometry(6, 6)), this.glowMat || (this.glowMat = new THREE.MeshBasicMaterial({ map: Mdl.radialTex('rgba(255,236,170,.75)', 'rgba(255,236,170,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })));
           glow.rotation.x = -Math.PI / 2; const off = new THREE.Vector3(0, 0, .6).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
           glow.position.set(x + off.x, .03, z + off.z); this.group.add(glow);
           this.lamps.push({ mesh: l, glow });
@@ -350,7 +380,7 @@ export class World {
   }
   makeBorder() {
     const R = this.rnd;
-    for (let t = 0; t < WM; t += 2.6) for (const [x, z] of [[t, .9], [t, WM - .9], [.9, t], [WM - .9, t]]) {
+    for (let t = 0; t < WM; t += 3.2) for (const [x, z] of [[t, .9], [t, WM - .9], [.9, t], [WM - .9, t]]) {
       if (ROADS.some(([a, b]) => (x > a - 1 && x < b + 1) || (z > a - 1 && z < b + 1))) {
         // ujung jalan: barikade beton
         const bl = new THREE.Mesh(Mdl.G.box(2.4, .9, .6), Mdl.toon(0xf4a6c0)); bl.position.set(x, .45, z);
