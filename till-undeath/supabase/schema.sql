@@ -129,6 +129,12 @@ begin
 end $$;
 
 revoke all on function public.tu_check(text, text) from public, anon, authenticated;
+revoke all on function public.tu_create_room(text, text, text, jsonb, jsonb) from public;
+revoke all on function public.tu_join_room(text, text, text, text) from public;
+revoke all on function public.tu_save_world(text, text, jsonb) from public;
+revoke all on function public.tu_save_player(text, text, text, jsonb) from public;
+revoke all on function public.tu_restore(text, text, bigint) from public;
+revoke all on function public.tu_list_backups(text, text) from public;
 grant execute on function public.tu_create_room(text, text, text, jsonb, jsonb) to anon, authenticated;
 grant execute on function public.tu_join_room(text, text, text, text) to anon, authenticated;
 grant execute on function public.tu_save_world(text, text, jsonb) to anon, authenticated;

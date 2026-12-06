@@ -22,6 +22,10 @@ js/supabase-config.js      isi URL & publishable key di sini (atau lewat menu Pe
 supabase/schema.sql        tabel + fungsi aman berpassword + cadangan otomatis
 ```
 
+## Supabase
+Sudah terhubung ke project `till-undeath` (Singapura) — `js/supabase-config.js` sudah terisi, skema sudah terpasang.
+Langkah di bawah hanya kalau ingin memindahkan ke project lain.
+
 ## Setup Supabase (sekali saja)
 1. Buat project di supabase.com (gratis cukup).
 2. Buka **SQL Editor** → tempel isi `supabase/schema.sql` → Run.
